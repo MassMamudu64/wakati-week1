@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function Home() { return <main className="container"><div className="card" style={{padding:40}}><div className="eyebrow">WAKATI / Week 1 foundation</div><h1>Bookings made easy.<br/>Waiting made clear.</h1><p>Set up your business and services today. Customer bookings arrive in Week 2.</p><p><Link className="button" href="/register">Create business account</Link> &nbsp; <Link className="button secondary" href="/login">Sign in</Link></p></div></main>; }
