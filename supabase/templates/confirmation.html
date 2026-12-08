@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Confirm your Wakati account</title>
+</head>
+<body>
+  <h2>Welcome to Wakati!</h2>
+
+  <p>
+    Thank you for registering.
+    Please confirm your email address to activate your account.
+  </p>
+
+  <p>
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">
+      Confirm my Wakati account
+    </a>
+  </p>
+
+  <p>
+    If you didn't create this account, ignore this email.
+  </p>
+</body>
+</html>

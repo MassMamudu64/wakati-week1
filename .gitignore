@@ -1,9 +1,22 @@
-node_modules
-.next
-.env
-.env.local
-.env.*.local
-!.env.example
-.vercel
+
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
 *.tsbuildinfo
+
+# Environment and credentials
+.env*
+!.env.example
+*.env.backup
+
+# Vercel
+.vercel/
+
+# Supabase local temporary files
+supabase/.temp/
+supabase/.branches/
+
+# Operating system
 .DS_Store
