@@ -1,1 +1,1 @@
-Gate 4: run browser journey with local mail capture, accessibility and reconnect checks. No deployment.
+Review deployment risks and final acceptance inventory; do not deploy.
