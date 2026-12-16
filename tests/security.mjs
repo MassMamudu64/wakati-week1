@@ -70,10 +70,69 @@ try {
   ok(await change(a.db,null));
   assert.equal(ok(await anon.rpc('slots',query)).length,11);
   console.log('Booking tests passed');
+  // Seed a currently valid arrival window without depending on wall-clock slots.
+  const arrival = async offset => ok(await admin.from('appointments').insert({
+    business_id:a.business.id,service_id:item,customer:'Fixture',email:'test@example.com',
+    starts:new Date(Date.now()+offset*60000),ends:new Date(Date.now()+(offset+10)*60000)
+  }).select('id').single()).id;
+  const first = await arrival(-2), second = await arrival(10);
+  const check = receipt => anon.rpc('check_in',{receipt});
+  const status = async receipt => ok(await anon.rpc('wait_status',{receipt}).single());
+  const advance = (db,ticket,target) => db.rpc('advance_queue',{ticket,target});
+  await a.db.realtime.setAuth(ok(await a.db.auth.getSession()).session.access_token);
+  await b.db.realtime.setAuth(ok(await b.db.auth.getSession()).session.access_token);
+  const foreign = [];
+  const outsider = b.db.channel("foreign").on("postgres_changes",{
+    event:"INSERT",schema:"public",table:"queue"
+  },event=>foreign.push(event.new.number));
+  const events = [];
+  const channel = a.db.channel('queue-test').on('postgres_changes',{
+    event:'INSERT',schema:'public',table:'queue',filter:'business_id=eq.'+a.business.id
+  },event=>events.push(event.new.appointment));
+
+  try {
+    const connect = subscription => new Promise((resolve,reject)=>{
+      const timer = setTimeout(()=>reject(new Error('Realtime subscription timeout')),10000);
+      subscription.subscribe(state=>{if(state==='SUBSCRIBED'){clearTimeout(timer);resolve();}});
+    });
+    await Promise.all([connect(channel),connect(outsider)]);
+    (await Promise.all([check(first),check(first)])).forEach(ok);
+    ok(await check(second));
+    for(let i=0;i<50 && events.length<2;i++) await new Promise(resolve=>setTimeout(resolve,100));
+
+  } finally {
+    await b.db.removeChannel(outsider);
+    b.db.realtime.disconnect();
+    await a.db.removeChannel(channel);
+    a.db.realtime.disconnect();
+  }
+  const rows = ok(await a.db.from('queue').select().order('number'));
+  assert.equal(rows.length,2);
+  const [one,two] = rows.map(r=>r.number);
+  assert.deepEqual(ok(await b.db.from('queue').select()),[]);
+  assert.equal((await status(second)).place,2);
+  assert.equal((await status(second)).estimate,10);
+  assert.ok((await advance(b.db,one,'serving')).error);
+  assert.ok((await advance(anon,one,'serving')).error);
+  assert.ok((await advance(a.db,two,'serving')).error);
+  assert.ok((await change(a.db,second,null)).error);
+  const starts = await Promise.all([advance(a.db,one,'serving'),advance(a.db,one,'serving')]);
+  assert.equal(starts.filter(r=>!r.error).length,1);
+  ok(await advance(a.db,one,'done'));
+  assert.equal((await status(second)).estimate,0);
+  ok(await advance(a.db,two,'cancelled'));
+  assert.equal((await status(second)).status,'cancelled');
+  console.log('Queue transitions passed');
+  assert.deepEqual(foreign,[]);
+  assert.deepEqual(events,[first,second]);
+  console.log('Realtime passed');
 } finally {
   for (const id of ids) {
     ok(await admin.from('businesses').delete().eq('owner_id',id));
     ok(await admin.auth.admin.deleteUser(id));
   }
 }
+
+
+
 

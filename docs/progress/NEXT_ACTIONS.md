@@ -1,1 +1,1 @@
-Implement appointment check-in with an opaque receipt, serialized state transitions and restricted owner Realtime. Verify customer refresh and isolation.
+Gate 4: run browser journey with local mail capture, accessibility and reconnect checks. No deployment.
