@@ -1,4 +1,4 @@
-﻿import {createClient} from '@supabase/supabase-js';
+import {createClient} from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 
 export async function deliver(db,origin,send) {
@@ -10,11 +10,32 @@ export async function deliver(db,origin,send) {
     .select('email,starts,cancelled').eq('id',job.appointment).single();
   if(lookup) throw new Error('Booking lookup failed');
   if(booking.starts===job.starts && booking.cancelled===(job.kind==='cancelled')) {
-    await send({
-      to:booking.email,subject:'Wakati appointment '+job.kind,
-      text:'Appointment '+job.kind+' · '+new Date(job.starts).toUTCString()+
+    const titles={
+      'queue-waiting':'Checked in',
+      'queue-serving':'Your turn — please see the team',
+      'queue-done':'Visit completed',
+      'queue-cancelled':'Queue ticket cancelled'
+    };
+    const title=titles[job.kind]||'Appointment '+job.kind;
+    // Only one worker may hand a given event to SMTP, even after a lease timeout.
+    const claim=await db.from('notifications').update({dispatch_started:new Date().toISOString()})
+      .eq('id',job.id).eq('attempts',job.attempts).is('dispatch_started',null).select('id').maybeSingle();
+    if(claim.error) throw new Error('Mail handoff failed');
+    if(!claim.data) return true;
+    try {
+      await send({
+      messageId:'<'+job.id+'@'+new URL(origin).hostname+'>',
+      to:booking.email,subject:'Wakati · '+title,
+      text:title+' · '+new Date(job.starts).toUTCString()+
         '\nPrivate appointment link: '+origin+'/confirmation/'+job.appointment
-    });
+      });
+    } catch(error) {
+      // A negative SMTP response is definitive. Ambiguous disconnects need review.
+      if(error.responseCode>=400&&error.responseCode<600) {
+        await db.from('notifications').update({dispatch_started:null}).eq('id',job.id).eq('attempts',job.attempts);
+      }
+      throw error;
+    }
   }
   const result = await db.from('notifications').delete().eq('id',job.id);
   if(result.error) throw new Error('Mail acknowledgement failed');
@@ -31,7 +52,7 @@ if(import.meta.main) {
     try {
       if(!await deliver(db,new URL(site).origin,message=>transport.sendMail({...message,from}))) break;
     } catch {
-      console.error('Mail delivery failed; inspect notification attempts');
+      console.error('Mail delivery failed; inspect attempts and dispatch_started');
       process.exitCode=1;
       break;
     }

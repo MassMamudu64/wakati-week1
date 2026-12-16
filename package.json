@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test:security": "supabase status -o json | node tests/security.mjs",
     "test:browser": "supabase status -o json | node --env-file=.env.local tests/browser.mjs",
-    "mail": "node scripts/mail.mjs"
+    "mail": "node scripts/mail.mjs",
+    "test:customers": "supabase status -o json | node tests/customers.mjs",
+    "test:recovery": "supabase status -o json | node --env-file=.env.local tests/recovery.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

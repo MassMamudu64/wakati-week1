@@ -6,7 +6,7 @@ try {
 $base=@'
 create schema extensions;
 create schema auth;
-create table auth.users(id uuid primary key);
+create table auth.users(id uuid primary key, raw_user_meta_data jsonb,email text,email_confirmed_at timestamptz);
 create function auth.uid() returns uuid language sql as $$select null::uuid$$;
 create publication supabase_realtime;
 alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
