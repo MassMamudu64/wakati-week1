@@ -1,0 +1,44 @@
+.nav .pill,.pill{background:#daeee8;color:#124d47;padding:8px 15px;border-radius:999px;font-weight:700}
+.nav .brand{font-size:30px;letter-spacing:-1.6px}
+.customer{padding-block:28px 72px}
+.customer h1,.customer h2{letter-spacing:-.045em;line-height:1.13}
+.customer h1{font-size:clamp(32px,4vw,48px)}
+.customer h2{font-size:25px;margin:28px 0 16px}
+.customer a:not(.button){font-weight:600}
+.hero{display:flex;align-items:center;justify-content:space-between;background:#103f40;color:white;border-radius:26px;padding:clamp(24px,5vw,58px);gap:24px}
+.hero em{color:#a6ead6;font-style:normal}
+.hero p,.hero .kicker{color:#d6efec}
+.kicker{color:#146762;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px}
+.hero svg{max-width:34%;height:auto}
+.hero .search{display:flex;background:white;padding:5px;border-radius:14px;gap:4px;margin-top:24px}
+.search input{border:none;color:#173c3c;min-width:0}
+.customer button,.customer .button,.search button{background:#00676a;color:white;text-align:center}
+.customer .secondary{background:#e3f1ee;color:#104d4c}
+.customer .shop{display:flex;flex-direction:column;color:#133b3b;transition:box-shadow .2s}
+.shop:hover{box-shadow:0 8px 25px #17424118;text-decoration:none}
+.shop p{margin:0 0 20px;font-weight:400}
+.shop strong{margin-top:auto;color:#00666a}
+.monogram{background:#d6f2ea;border-radius:13px;width:46px;height:46px;display:grid;place-items:center;font-size:22px}
+.shop:nth-child(3n+2) .monogram{background:#ffe8c4}
+.shop:nth-child(3n) .monogram{background:#e5e2fa}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-block:18px}
+.customer footer{border-top:1px solid #dae7e7;padding-top:20px}
+.customer .visit{display:block;margin-bottom:14px;color:inherit}
+.visit p{margin:6px 0}
+.customer .visit:hover{border-color:#087980;text-decoration:none}
+.customer .status{background:#e2f4ed;color:#14554e;border-radius:9px;font-size:14px;font-weight:700;padding:6px 10px;display:inline-block}
+.customer .metric{font-size:36px;color:#104545;font-weight:bold;letter-spacing:-1px}
+.customer .form{margin-top:18px}
+.customer details{margin-block:18px}
+.customer summary{cursor:pointer;font-weight:bold;color:#00666a;padding:10px 0}
+.customer .danger{background:#922f30}
+.customer fieldset{border:0;padding:0;margin:0;min-width:0}
+.customer .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px;margin-top:10px}
+.customer .choices label{display:flex;gap:8px;align-items:center;border:1px solid #b6cecd;background:white;border-radius:12px;padding:12px;cursor:pointer}
+.customer .choices label:has(:checked){border-color:#00676a;background:#e3f5ef;box-shadow:inset 0 0 0 1px #00676a}
+.choices input{width:18px;min-height:18px;flex:none;accent-color:#00676a}
+.customer .choices small{display:block;font-weight:400}
+.customer .column{max-width:720px;margin:auto}
+.customer [hidden]{display:none}
+@media(max-width:680px){.nav .ownerLink,.hero svg{display:none}.hero>div{width:100%}.hero{padding:24px 16px}.search button{padding:10px}.nav .brand{font-size:24px}.nav .pill{padding:7px 11px}.nav{gap:10px}.customer .card{padding:17px}.customer .hero h1{font-size:clamp(24px,7.3vw,38px)}}
+.search button{flex:none;white-space:nowrap}.search input{flex:1;width:auto}.customer button:disabled{opacity:.65;cursor:wait}

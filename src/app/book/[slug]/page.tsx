@@ -1,43 +1,45 @@
-﻿import { createClient } from '@/lib/supabase/server';
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
+import {redirect} from 'next/navigation';
+import {createClient} from '@/lib/supabase/server';
+import BookingForm,{type Service} from './form';
+import {z} from 'zod';
 
-type Service = {title:string; zone:string; service:string; label:string; minutes:number};
 export default async function Booking({params,searchParams}:{
-  params:Promise<{slug:string}>;
-  searchParams:Promise<{item?:string; day?:string; error?:string}>;
+  params:Promise<{slug:string}>;searchParams:Promise<{item?:string;day?:string;error?:string}>;
 }) {
-  const {slug} = await params;
-  const {item,day,error} = await searchParams;
-  const db = await createClient();
-  const menu = await db.rpc('catalog',{shop:slug});
-  const list:Service[] = menu.data ?? [];
-  const current = list.find(s=>s.service===item) ?? list[0];
-  if (!current) return <main className="container">Online booking is unavailable.</main>;
-  const zone = current.zone;
-  const result = day ? await db.rpc('slots',{shop:slug,item:current.service,day}) : null;
-  const slots:{slot:string}[] = result?.data ?? [];
-
+  const {slug}=await params;
+  const {item,day,error}=await searchParams;
+  const db=await createClient();
+  const menu=await db.rpc('catalog',{shop:slug});
+  const list:Service[]=menu.data??[];
+  const current=list.find(s=>s.service===item)??list[0];
+  if(!current) return <main className="container"><h1>Online booking is unavailable</h1><Link href="/">Find another business</Link></main>;
+  const user=(await db.auth.getUser()).data.user;
+  const profile=user&&(await db.from('profiles').select('customer_account,display_name').single()).data;
+  const account=profile?.customer_account?user:null;
+  const result=day&&current.service===item?await db.rpc('slots',{shop:slug,item,day}):null;
+  const service=current.service;
+  const identity=account?.id;
   async function reserve(form:FormData) {
     'use server';
-    const db = await createClient();
-    const {data,error} = await db.rpc('reserve',{shop:slug,item:current.service,
-      chosen:form.get('slot'),customer_name:form.get('name'),contact:form.get('email')});
-    if (error || !data) redirect('/book/'+slug+'?error=1');
+    const db=await createClient();
+    const signed=(await db.auth.getUser()).data.user;
+    const person=signed&&(await db.from('profiles').select('customer_account').single()).data;
+    const parsed=z.object({name:z.string().trim().min(2).max(100),email:z.string().email().max(254),
+      slot:z.string().datetime({offset:true})}).safeParse(Object.fromEntries(form));
+    const retry='/book/'+slug+'?error=1&item='+service+'&day='+encodeURIComponent(day||'');
+    if(!parsed.success || (person?.customer_account?signed?.id:undefined)!==identity) redirect(retry);
+    const {data,error}=await db.rpc('reserve',{shop:slug,item:service,chosen:parsed.data.slot,
+      customer_name:parsed.data.name,contact:parsed.data.email});
+    if(error||!data) redirect(retry);
     redirect('/confirmation/'+data);
   }
-  return <main className="container"><h1>{current.title}</h1>
-    <p>Book within the next 90 days. All times in {zone}.</p>
-    {error && <p role="alert">Check your details and choose an available time again.</p>}
-    <form><label>Service<select name="item" defaultValue={current.service}>
-      {list.map(s=><option key={s.service} value={s.service}>{s.label} · {s.minutes} min</option>)}
-    </select></label><label>Date<input name="day" type="date" defaultValue={day} required/></label>
-    <button>Find times</button></form>
-    {day && (!slots.length ? <p>{result?.error?'Unable to load times.':'No openings on this date.'}</p> :
-    <form action={reserve}><h2>{current.label} · {day}</h2>
-      <label>Start time<select name="slot">{slots.map(({slot})=>
-        <option key={slot} value={slot}>{new Date(slot).toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</option>)}</select></label>
-      <label>Name<input name="name" required minLength={2} maxLength={100}/></label>
-      <label>Email<input type="email" name="email" required maxLength={254}/></label>
-      <button>Confirm appointment</button></form>)}
-  </main>;
+  return <main className="container customer"><div className="column">
+    <Link href="/#discover">← All businesses</Link>
+    <h1 style={{marginTop:18}}>{current.title}</h1><p>Times in {current.zone} · Book up to 90 days ahead</p>
+    {!user&&<p>Book as a guest or <Link href="/login?customer=1">sign in</Link> to manage visits later.</p>}
+    {error&&<p className="warning" role="alert">Booking not confirmed. Check your details and choose another available time.</p>}
+    <BookingForm key={service+day+error} list={list} service={service} day={day||''} slots={result?.data??[]}
+      failed={!!result?.error} email={account?.email} name={profile?.display_name||''} reserve={reserve}/>
+  </div></main>;
 }

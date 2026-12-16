@@ -1,14 +1,14 @@
-import { type EmailOtpType } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
-  const token_hash = searchParams.get('token_hash');
-  const type = searchParams.get('type') as EmailOtpType | null;
-  if (token_hash && type) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.verifyOtp({ type, token_hash });
-    if (!error) return NextResponse.redirect(`${origin}/onboarding`);
-  }
-  return NextResponse.redirect(`${origin}/login?error=Email%20confirmation%20failed`);
+
+export async function GET(request:NextRequest) {
+  const {searchParams:q,origin} = request.nextUrl;
+  const db = await createClient();
+  const token_hash = q.get('token_hash'), code = q.get('code');
+  const recovery = q.get('type')==='recovery';
+  const result = code ? await db.auth.exchangeCodeForSession(code) :
+    token_hash ? await db.auth.verifyOtp({token_hash,type:recovery?'recovery':'email'}) : null;
+  if (!result?.data.user || result.error) return NextResponse.redirect(origin+'/login?error=Link%20invalid%20or%20expired');
+  const profile = await db.from('profiles').select('customer_account').single();
+  return NextResponse.redirect(origin+(recovery?'/recover?reset=1':profile.data?.customer_account?'/account':'/onboarding'));
 }

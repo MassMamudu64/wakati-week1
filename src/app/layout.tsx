@@ -1,7 +1,23 @@
-import type { Metadata } from 'next';
+import type {Metadata} from 'next';
 import Link from 'next/link';
+import {createClient} from '@/lib/supabase/server';
 import './globals.css';
-export const metadata: Metadata = { title: 'Wakati — Business Dashboard', description: 'Bookings made easy, waiting made clear' };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><header className="nav"><Link className="brand" href="/">wakati.</Link><nav className="navlinks"><Link href="/dashboard">Dashboard</Link><Link href="/login">Sign in</Link></nav></header>{children}</body></html>;
+import './customer.css';
+
+export const metadata:Metadata={title:'Wakati — Bookings Made Easy, Waiting Made Clear.',referrer:'no-referrer'};
+export default async function RootLayout({children}:{children:React.ReactNode}) {
+  const db=await createClient();
+  const user=(await db.auth.getUser()).data.user;
+  const customer=user && (await db.from('profiles').select('customer_account').single()).data?.customer_account;
+  return <html lang="en"><body>
+    <header className="nav"><Link href="/" className="brand">wakati.</Link>
+      <nav className="navlinks" aria-label="Main">
+        <Link href="/#discover">Discover</Link>
+        {!user&&<Link className="ownerLink" href="/login">For businesses</Link>}
+        <Link className="pill" href={!user?'/login?customer=1':customer?'/account':'/dashboard'}>
+          {!user?'Sign in':customer?'My visits':'Dashboard'}
+        </Link>
+      </nav>
+    </header>{children}
+  </body></html>;
 }

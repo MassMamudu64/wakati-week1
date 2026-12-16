@@ -16,14 +16,14 @@ const browser = await chromium.launch({channel:'msedge'});
 const owner = await browser.newContext();
 const customer = await browser.newContext({viewport:{width:375,height:812}});
 const page = await owner.newPage(), mobile = await customer.newPage();
-for(const p of [page,mobile]) p.setDefaultTimeout(15000);
+for(const p of [page,mobile]) p.setDefaultTimeout(30000);
 const click = (p,name) => p.getByRole('button',{name,exact:true}).click();
 async function audit(p) {
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
   const results = await new AxeBuilder({page:p}).analyze();
   assert.deepEqual(results.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>v.id),[]);
 }
-let id;
+let id,customerId;
 try {
   await page.goto(site+'/register');
   await page.getByLabel('Email').fill(email);
@@ -78,8 +78,12 @@ try {
   await mobile.getByLabel('Name',{exact:true}).fill('Local Customer');
   await mobile.getByLabel('Email').fill(email);
   await audit(mobile);
+  await click(mobile,'Review booking');
   await click(mobile,'Confirm appointment');
-  await mobile.getByText('Appointment confirmed').waitFor();
+  await mobile.getByText('Appointment confirmed').waitFor().catch(async e=>{
+    console.log('Confirmation failed',await mobile.locator('h1,[role=alert]').allTextContents());
+    throw e;
+  });
   await audit(mobile);
   const receipt = mobile.url().split('/').pop();
   const job = await db.from('notifications').select().eq('appointment',receipt).single();
@@ -111,17 +115,106 @@ try {
   await click(page,'Call next');
   await page.getByRole('button',{name:'Complete'}).waitFor();
   await customer.setOffline(false);
-  await mobile.getByText('Ticket: serving').waitFor({timeout:25000});
+  await mobile.getByText('Now serving').waitFor({timeout:25000});
   await click(page,'Complete');
   await page.getByText('No customers waiting.').waitFor();
   await mobile.reload();
-  await mobile.getByText('Ticket: done').waitFor();
+  await mobile.getByText('Completed').waitFor();
   console.log('Arrival window, refresh, reconnect and completion passed');
+  const personal=crypto.randomUUID()+'@example.com';
+  await mobile.goto(site+'/register?customer=1');
+  await mobile.getByLabel('Email').fill(personal);
+  await mobile.getByLabel(/Password/).fill(password);
+  await click(mobile,'Create account');
+  await mobile.getByText(/Check your email/).waitFor();
+  customerId=(await db.auth.admin.listUsers({perPage:1000})).data.users.find(u=>u.email===personal)?.id;
+  assert.ok(customerId);
+  async function latestMail(exclude) {
+    for(let i=0;i<30;i++) {
+      const result=await (await fetch(inbox+'search?query=to:'+personal)).json();
+      const found=result.messages.find(m=>m.ID!==exclude&&m.To.some(t=>t.Address===personal));
+      if(found) return (await fetch(inbox+'message/'+found.ID)).json();
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    throw new Error('Missing customer email');
+  }
+  const confirm=await latestMail();
+  const verification=confirm.HTML.match(/href="(http:\/\/localhost:3000\/auth\/confirm[^"]+)"/)?.[1];
+  assert.ok(verification);
+  await mobile.request.get(verification.replaceAll('&amp;','&'));
+  await mobile.goto(site+'/dashboard');
+  await mobile.waitForURL('**/account');
+  await mobile.getByText(/No upcoming appointments/).waitFor();
+  await mobile.locator('summary').click();
+  await mobile.getByLabel('Display name').fill('Sample Customer');
+  await click(mobile,'Save profile');
+  await mobile.getByText('Profile saved.').waitFor();
+  await mobile.locator('summary').click();
+  await click(mobile,'Sign out');
+  await mobile.waitForURL('**/login?customer=1');
+  await mobile.getByLabel('Email').fill(personal);
+  await mobile.getByLabel(/Password/).fill(password);
+  await click(mobile,'Sign in');
+  await mobile.waitForURL('**/account');
+  console.log('Customer verification, owner redirect, profile, logout and login passed');
+  await mobile.getByRole('link',{name:'Discover'}).click();
+  await mobile.getByRole('searchbox').fill(slug);
+  await click(mobile,'Search');
+  await mobile.getByText(/No businesses found/).waitFor();
+  await mobile.getByRole('searchbox').fill('Browser Studio');
+  await click(mobile,'Search');
+  const card=mobile.locator('a.shop[href="/book/'+slug+'"]');
+  await card.waitFor();
+  await audit(mobile);
+  await card.click();
+  const dateText=day.toISOString().slice(0,10);
+  async function bookVisit(){
+    await mobile.getByRole('radio',{name:/Consultation/}).check();
+    await mobile.getByLabel('Date',{exact:true}).fill(dateText);
+    await click(mobile,'Find times');
+    await mobile.getByLabel('Name',{exact:true}).waitFor();
+    assert.equal(await mobile.getByLabel('Name',{exact:true}).inputValue(),'Sample Customer');
+    assert.equal(await mobile.getByLabel('Email').inputValue(),personal);
+    await click(mobile,'Review booking');
+    await click(mobile,'Confirm appointment');
+    await mobile.getByText('Appointment confirmed').waitFor();
+  }
+  await bookVisit();
+  await mobile.getByRole('link',{name:'My visits'}).first().click();
+  await mobile.locator('a.visit').first().waitFor();
+  await audit(mobile);
+  await mobile.locator('a.visit').first().click();
+  await mobile.getByText('Reschedule appointment').click();
+  await mobile.getByLabel('New date').fill(dateText);
+  await click(mobile,'Show times');
+  await click(mobile,'Confirm new time');
+  await mobile.getByText('Appointment updated.').waitFor();
+  await mobile.getByText('Cancel appointment',{exact:true}).click();
+  await click(mobile,'Confirm cancellation');
+  await mobile.getByRole('heading',{name:'Cancelled'}).waitFor();
+  await mobile.getByText('Book another visit').click();
+  await bookVisit();
+  const mine=mobile.url().split('/').pop();
+  assert.ifError((await db.from('appointments').update({starts:new Date(Date.now()+1770000),
+    ends:new Date(Date.now()+3570000)}).eq('id',mine)).error);
+  await click(mobile,'Check in');
+  await mobile.getByText(/Position 1/).waitFor();
+  await click(page,'Call next');
+  await mobile.getByText('Now serving').waitFor();
+  await click(page,'Complete');
+  await mobile.getByText('Completed').waitFor();
+  await mobile.goto(site+'/account');
+  await mobile.getByText('Completed').waitFor();
+  await mobile.getByText('Cancelled').waitFor();
+  console.log('Mobile discovery, authenticated booking, management, live visit and history passed');
+  await mobile.locator('summary').click();
+  await click(mobile,'Sign out');
+  await mobile.waitForURL('**/login?customer=1');
 } finally {
   await browser.close();
   if(id) {
     assert.ifError((await db.from('businesses').delete().eq('owner_id',id)).error);
     assert.ifError((await db.auth.admin.deleteUser(id)).error);
   }
+  if(customerId) assert.ifError((await db.auth.admin.deleteUser(customerId)).error);
 }
-

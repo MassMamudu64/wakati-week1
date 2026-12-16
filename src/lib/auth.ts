@@ -4,6 +4,9 @@ export async function requireUser() {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) redirect('/login');
+  const profile = await supabase.from('profiles').select('customer_account').eq('id',user.id).single();
+  if (profile.error) throw new Error('Profile unavailable');
+  if (profile.data.customer_account) redirect('/account');
   return { supabase, user };
 }
 export async function requireBusiness() {
@@ -18,4 +21,3 @@ export async function requireBusiness() {
   if (!business) redirect('/onboarding');
   return { supabase, user, business };
 }
-

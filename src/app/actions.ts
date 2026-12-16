@@ -5,30 +5,33 @@ import { createClient } from '@/lib/supabase/server';
 import { requireBusiness, requireUser } from '@/lib/auth';
 import { businessSchema, serviceSchema } from '@/lib/validation';
 
-function errorUrl(path: string, message: string) { return `${path}?error=${encodeURIComponent(message)}`; }
+function errorUrl(path: string, message: string) { return path+(path.includes('?')?'&':'?')+'error='+encodeURIComponent(message); }
 
 export async function signUp(formData: FormData) {
+  const customer = formData.get('intent') === 'customer';
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '');
-  if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 12) redirect(errorUrl('/register', 'Use a valid email and a password of at least 12 characters.'));
+  if (!/^\S+@\S+\.\S+$/.test(email) || password.length < 12) redirect(errorUrl(customer ? '/register?customer=1' : '/register', 'Use a valid email and a password of at least 12 characters.'));
   const supabase = await createClient();
   const origin = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-  const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${origin}/auth/confirm` } });
-  if (error) redirect(errorUrl('/register', 'Registration failed. Check your details and try again.'));
-  redirect('/register?notice=Check%20your%20email%20to%20confirm%20registration.');
+  const { error } = await supabase.auth.signUp({ email, password, options: { data: {intent:customer?'customer':'owner'}, emailRedirectTo: `${origin}/auth/confirm` } });
+  if (error) redirect(errorUrl(customer ? '/register?customer=1' : '/register', 'Registration failed. Check your details and try again.'));
+  redirect((customer?'/register?customer=1&':'/register?')+'notice=Check%20your%20email%20to%20confirm%20registration.');
 }
 export async function signIn(formData: FormData) {
+  const customer = formData.get('intent') === 'customer';
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '');
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(errorUrl('/login', 'Invalid email or password.'));
-  redirect('/dashboard');
+  if (error) redirect(errorUrl(customer ? '/login?customer=1' : '/login', 'Invalid email or password.'));
+  const profile = await supabase.from('profiles').select('customer_account').single();
+  redirect(profile.data?.customer_account ? '/account' : '/dashboard');
 }
-export async function signOut() {
+export async function signOut(form?: FormData) {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect('/login');
+  redirect(form?.get('intent')==='customer'?'/login?customer=1':'/login');
 }
 export async function createBusiness(formData: FormData) {
   const { supabase, user } = await requireUser();
@@ -68,4 +71,3 @@ export async function toggleService(formData: FormData) {
   if (error) redirect(errorUrl('/dashboard/services', 'Unable to change service status.'));
   revalidatePath('/dashboard/services');
 }
-

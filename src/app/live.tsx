@@ -3,7 +3,7 @@ import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-export default function Live({business}:{business?:string}) {
+export default function Live({business,signal}:{business?:string;signal?:string}) {
   const router = useRouter();
   useEffect(()=>{
     const refresh = () => router.refresh();
@@ -22,13 +22,20 @@ export default function Live({business}:{business?:string}) {
       });
       return () => { disposed = true; void db.removeChannel(channel); };
     }
+    function watch(token:string) {
+      const db=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+      const channel=db.channel('visit:'+token).on('broadcast',{event:'refresh'},refresh)
+        .subscribe(state=>{if(state==='SUBSCRIBED') refresh();});
+      return ()=>{void db.removeChannel(channel);};
+    }
+    const stop=signal && watch(signal);
     const unsubscribe = business && subscribe(business);
     return ()=>{
       clearInterval(timer);
       window.removeEventListener('online',refresh);
+      if(stop) stop();
       if(unsubscribe) unsubscribe();
     };
-  },[business,router]);
+  },[business,signal,router]);
   return null;
 }
-
