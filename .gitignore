@@ -20,3 +20,4 @@ supabase/.branches/
 
 # Operating system
 .DS_Store
+.next-dev/
