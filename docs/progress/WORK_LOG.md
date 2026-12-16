@@ -1,0 +1,3 @@
+# WORK LOG
+
+2026-12-15: Local catalog confirmed RLS on all four tables and ten expected policies. No cross-tenant exposure reproduced. Two independent password sessions saw only their own rows; anonymous reads denied, foreign updates empty, foreign insert and reassignment denied, own update passed. Server actions derive owner via getUser and business lookup; update/toggle now require one returned row instead of silently accepting zero. Removed raw database error details. Initial lint scanned generated Next files; excluded generated output only. npm run lint, build, typecheck and test:security passed locally (Node 22, Docker Supabase).

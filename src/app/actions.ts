@@ -54,7 +54,7 @@ export async function updateService(formData: FormData) {
   const id = String(formData.get('id') ?? '');
   const parsed = serviceSchema.safeParse(Object.fromEntries(formData));
   if (!/^[0-9a-f-]{36}$/.test(id) || !parsed.success) redirect(errorUrl('/dashboard/services', 'Invalid service data.'));
-  const { error } = await supabase.from('services').update(parsed.data).eq('id', id).eq('business_id', business.id);
+  const { error } = await supabase.from('services').update(parsed.data).eq('id', id).eq('business_id', business.id).select('id').single();
   if (error) redirect(errorUrl('/dashboard/services', 'Unable to update service.'));
   revalidatePath('/dashboard/services');
   redirect('/dashboard/services?notice=Service%20updated');
@@ -64,7 +64,8 @@ export async function toggleService(formData: FormData) {
   const id = String(formData.get('id') ?? '');
   const active = String(formData.get('active')) === 'true';
   if (!/^[0-9a-f-]{36}$/.test(id)) redirect(errorUrl('/dashboard/services', 'Invalid service.'));
-  const { error } = await supabase.from('services').update({ active: !active }).eq('id', id).eq('business_id', business.id);
+  const { error } = await supabase.from('services').update({ active: !active }).eq('id', id).eq('business_id', business.id).select('id').single();
   if (error) redirect(errorUrl('/dashboard/services', 'Unable to change service status.'));
   revalidatePath('/dashboard/services');
 }
+
