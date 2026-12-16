@@ -16,3 +16,5 @@
 4. **P1:** Validate operational alerts, dependency updates, credential rotation and backup recovery in the target environment.
 
 [Runbook](../OPERATIONS.md) · [Evidence log](WORK_LOG.md) · [Feature inventory](MASTER_ROADMAP.md)
+
+Update 2026-12-16: [Customer application results](CUSTOMER_APP_REPORT.md) supersede the earlier owner-only scope and migration count.

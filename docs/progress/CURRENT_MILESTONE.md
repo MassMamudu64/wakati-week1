@@ -1,3 +1,3 @@
-# CURRENT MILESTONE
+# Current milestone
 
-Gate 5 local readiness assessment complete. Release BLOCKED. Branch wakati/mvp. No push or deployment. Read FINAL_REPORT and NEXT_ACTIONS before continuing.
+Customer journey VERIFIED locally on wakati/mvp. Production release BLOCKED. See [customer report](CUSTOMER_APP_REPORT.md) and [next actions](NEXT_ACTIONS.md).

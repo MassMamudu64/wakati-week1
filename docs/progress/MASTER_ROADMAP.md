@@ -13,3 +13,5 @@
 | Desktop and mobile integration, accessibility | VERIFIED | Sampled Edge views only; see report |
 | Release assessment | VERIFIED | Local inventory and risk review complete |
 | Production release | BLOCKED | See final report |
+
+Customer application: VERIFIED locally; see [customer roadmap](CUSTOMER_APP_ROADMAP.md). Production release remains BLOCKED.
