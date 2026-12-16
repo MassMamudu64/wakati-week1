@@ -1,3 +1,4 @@
+import {closedReason,formatTime,type Calendar} from '@/lib/calendar';
 import Live from '@/app/live';
 import {active,status,when,type Visit} from '@/app/visit';
 import {createClient} from '@/lib/supabase/server';
@@ -16,6 +17,7 @@ export default async function Confirmation({params,searchParams}:{
   if(!info) return <main className="container narrow"><h1>Appointment unavailable</h1>
     <p>Sign in to the account used to book, or check your private link.</p><Link href="/account">My visits</Link></main>;
   const path='/confirmation/'+id;
+  const calendar:Calendar|undefined=info.can_manage?(await db.rpc('booking_calendar',{shop:info.shop})).data?.[0]:undefined;
   const times=info.can_manage&&day?await db.rpc('slots',{shop:info.shop,item:info.item,day,moving:id}):null;
   const slots:{slot:string}[]=(times?.data??[]).filter((r:{slot:string})=>Date.parse(r.slot)!==Date.parse(info.starts));
   async function arrive() {
@@ -41,9 +43,9 @@ export default async function Confirmation({params,searchParams}:{
     {info.status==='booked'&&Date.parse(info.ends)>=Date.now()&&<>
       <form action={arrive}><p>Check in from 30 minutes before your appointment until it ends.</p><button>Check in</button></form>
       {info.can_manage?<><details open={!!day}><summary>Reschedule appointment</summary>
-        <form><label>New date<input name="day" type="date" defaultValue={day} required/></label><button>Show times</button></form>
+        <form><label>New date<input name="day" type="date" min={calendar?.today} max={calendar?.last_day} defaultValue={day} required/></label><button>Show times</button></form>
         {day&&(slots.length?<form action={change}><label>New time<select name="slot" required>{slots.map(({slot})=>
-          <option key={slot} value={slot}>{when({...info,starts:slot})}</option>)}</select></label><button>Confirm new time</button></form>:<p>No available times. Choose another date.</p>)}
+          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><button>Confirm new time</button></form>:<p role="status">{(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
       </details><details><summary>Cancel appointment</summary><form action={change}>
         <p>This will release your time. You cannot undo this action.</p><button name="action" value="cancel" className="danger">Confirm cancellation</button>
       </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}

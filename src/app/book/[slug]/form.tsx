@@ -1,4 +1,5 @@
 'use client';
+import {closedReason,days,nextOpen,formatTime,type Calendar} from '@/lib/calendar';
 import {useState} from 'react';
 import {useFormStatus} from 'react-dom';
 
@@ -7,8 +8,8 @@ function Confirm() {
   const {pending}=useFormStatus();
   return <button disabled={pending}>{pending?'Confirming…':'Confirm appointment'}</button>;
 }
-export default function BookingForm({list,service,day,slots,email,name,reserve,failed}:{
-  list:Service[];service:string;day:string;slots:{slot:string}[];email?:string;name:string;
+export default function BookingForm({calendar,list,service,day,slots,email,name,reserve,failed}:{
+  calendar:Calendar;list:Service[];service:string;day:string;slots:{slot:string}[];email?:string;name:string;
   reserve:(form:FormData)=>Promise<void>;failed:boolean;
 }) {
   const [selected,select]=useState(service);
@@ -18,19 +19,26 @@ export default function BookingForm({list,service,day,slots,email,name,reserve,f
   const [contact,setContact]=useState(email||'');
   const [time,setTime]=useState(slots[0]?.slot||'');
   const current=list.find(s=>s.service===service)!;
-  const format=(value:string)=>new Date(value).toLocaleTimeString('en-US',{timeZone:current.zone,hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:current.zone}).format(new Date());
+  const format=(value:string)=>formatTime(value,current.zone);
+  const reason=closedReason(calendar,date);
+  const suggestion=nextOpen(calendar,date||'');
+  const schedule=calendar.weekly.find(h=>h.day===new Date(day+'T12:00:00Z').getUTCDay());
+  const minutes=(time:string)=>Number(time.slice(0,2))*60+Number(time.slice(3,5));
+  const shortDay=schedule&&minutes(schedule.closes)-minutes(schedule.opens)<current.minutes;
   return <>
     <form className="form" hidden={review}>
       <fieldset><legend className="kicker">01 · Choose a service</legend><div className="choices">
         {list.map(s=><label key={s.service}><input type="radio" name="item" value={s.service} checked={selected===s.service} onChange={()=>select(s.service)}/>
           <span>{s.label}<small>{s.minutes} min</small></span></label>)}
       </div></fieldset>
-      <label>Date<input name="day" type="date" min={today} value={date} onChange={e=>setDate(e.target.value)} required/></label>
-      <button>Find times</button>
+      <div><strong>Weekly hours</strong>{calendar.weekly.map(h=><div key={h.day}>{days[h.day]} · {h.opens.slice(0,5)}–{h.closes.slice(0,5)}</div>)}</div>
+      <label>Date<input name="day" type="date" min={calendar.today} max={calendar.last_day} value={date} onChange={e=>setDate(e.target.value)} required/></label>
+      {!date&&suggestion&&<button type="button" className="secondary" onClick={()=>setDate(suggestion)}>Use next working day · {suggestion}</button>}
+      {date && reason&&<p role="status">{reason} {suggestion&&<button className="secondary" type="button" onClick={()=>setDate(suggestion)}>Use {suggestion}</button>}</p>}
+      <button disabled={!!date&&!!reason}>Find times</button>
     </form>
-    {day&&selected===service&&date===day&&(!slots.length?
-      <p role="status" className="card">{failed?'Could not load availability. Try again.':'No openings on this date. Try another day.'}</p>:
+    {day&&!reason&&selected===service&&date===day&&(!slots.length?
+      <p role="status" className="card">{failed?'Could not load availability. Try again.':shortDay?'This service needs a longer opening. Choose another day.':date===calendar.today?'No remaining times today. Try a later date.':'No available times for this service. This day is fully booked or has no gap long enough.'}</p>:
       <form className="form card" action={reserve} onSubmit={e=>{if(!review){e.preventDefault();setReview(true);}}}>
         <div hidden={review}>
           <fieldset><legend className="kicker">02 · Choose a time</legend><div className="choices">

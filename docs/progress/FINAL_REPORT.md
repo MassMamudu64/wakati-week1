@@ -18,3 +18,5 @@
 [Runbook](../OPERATIONS.md) · [Evidence log](WORK_LOG.md) · [Feature inventory](MASTER_ROADMAP.md)
 
 Update 2026-12-16: [Customer application results](CUSTOMER_APP_REPORT.md) supersede the earlier owner-only scope and migration count.
+
+Availability update: verified scheduling, Chicago DST and concurrent break enforcement locally. See [availability](../AVAILABILITY.md). Production gates remain open.

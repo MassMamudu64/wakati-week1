@@ -15,3 +15,5 @@
 | Production release | BLOCKED | See final report |
 
 Customer application: VERIFIED locally; see [customer roadmap](CUSTOMER_APP_ROADMAP.md). Production release remains BLOCKED.
+
+Business availability and customer scheduling: VERIFIED locally. [Rules and workflow](../AVAILABILITY.md).

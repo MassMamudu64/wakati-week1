@@ -6,3 +6,5 @@
 4. No deployment, push, cloud changes or real emails authorized.
 
 Customer update: seven migrations total. Both December 16 migrations are also already applied locally. Start with the [customer release checklist](CUSTOMER_APP_REPORT.md#release-blockers-and-recovery).
+
+Availability update: eight total migrations. All three December 16 files are already applied locally via psql. Reconcile history before future CLI application.

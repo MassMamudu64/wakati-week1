@@ -10,3 +10,12 @@ main form>*{min-width:0}
 button,input,select{min-height:44px}
 :focus-visible{outline:3px solid #a04500;outline-offset:3px}
 @media(max-width:480px){.container{padding:18px 12px}.card{padding:16px}.navlinks{gap:12px}}
+.scheduleLayout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+.scheduleLayout>*{min-width:0}
+.schedule h2,.schedule p,.schedule .row{margin:0}
+.weekday{margin:0;min-width:0;border:0;border-bottom:1px solid #d9e6e4;padding:8px 0 15px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}
+.weekday label:first-child{display:flex;grid-column:1/-1;align-items:center;gap:10px}
+.weekday input[type=checkbox]{min-height:20px;width:20px;accent-color:#00676a}
+.previewTimes{display:flex;flex-wrap:wrap;gap:8px}
+.previewTimes time{background:#e3f5ef;color:#124d47;border-radius:8px;padding:6px 10px;font-size:14px}
+@media(max-width:800px){.scheduleLayout{grid-template-columns:1fr}}
