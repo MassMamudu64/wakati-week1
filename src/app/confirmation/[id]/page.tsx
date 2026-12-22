@@ -1,6 +1,5 @@
 import {closedReason,formatTime,type Calendar} from '@/lib/calendar';
-import Freshness from './freshness';
-import Live from '@/app/live';
+import QueueStatus from './queue-status';
 import {active,status,when,type Visit} from '@/app/visit';
 import {createClient} from '@/lib/supabase/server';
 import {redirect} from 'next/navigation';

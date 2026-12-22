@@ -42,7 +42,11 @@ export default function Live({business,signal,onQueueChange,onConnection}:LivePr
     function watch(token:string) {
       const db=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
       const channel=db.channel('visit:'+token).on('broadcast',{event:'refresh'},refresh)
-        .subscribe(state=>{if(state==='SUBSCRIBED') refresh();});
+        .subscribe(state=>{
+          if(disposed) return;
+          onConnection?.(state==='SUBSCRIBED');
+          if(state==='SUBSCRIBED') refresh();
+        });
       return ()=>{void db.removeChannel(channel);};
     }
     const stop=signal && watch(signal);
