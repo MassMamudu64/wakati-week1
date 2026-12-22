@@ -1,12 +1,12 @@
 import {requireBusiness} from '@/lib/auth';
 import {closedReason,nextOpen,formatTime,type Calendar} from '@/lib/calendar';
 import Link from 'next/link';
-import {redirect} from 'next/navigation';
 import {revalidatePath} from 'next/cache';
+import SaveForm from '../save-form';
 import Editor from './editor';
 
 const path='/dashboard/availability';
-async function save(form:FormData) {
+async function save(_previous:unknown, form:FormData) {
   'use server';
   const {supabase,business}=await requireBusiness();
   const week=Array.from({length:7},(_,weekday)=>({
@@ -17,12 +17,13 @@ async function save(form:FormData) {
     horizon:form.get('horizon'),gap:form.get('gap'),
     holidays:[...new Set(form.getAll('holiday').filter(Boolean))]
   });
-  if(error) redirect(path+'?error=1');
+  if(error) return {ok:false, message:'Not saved. Check that each closing time is after opening on the same day.'};
   revalidatePath('/book/'+business.slug);
-  redirect(path+'?saved=1');
+  revalidatePath(path);
+  return {ok:true, message:'Availability saved.'};
 }
 
-export default async function Availability({searchParams}:{searchParams:Promise<{day?:string;item?:string;saved?:string;error?:string}>}) {
+export default async function Availability({searchParams}:{searchParams:Promise<{day?:string;item?:string;saved?:string}>}) {
   const {business,supabase}=await requireBusiness();
   const q=await searchParams;
   const [settings,hours,menu,dates]=await Promise.all([
@@ -39,11 +40,12 @@ export default async function Availability({searchParams}:{searchParams:Promise<
   const slots:{slot:string}[]=result?.data??[];
   return <>
     <div className="row"><h1>Availability</h1><Link href={'/book/'+business.slug}>Public booking page →</Link></div>
-    {q.saved&&<p role="status" className="success">Availability saved.</p>}
-    {q.error&&<p role="alert" className="warning">Not saved. Check that each closing time is after opening on the same day.</p>}
+    {q.saved==='1'&&<p role="status" className="success">Availability saved.</p>}
     <div className="scheduleLayout">
-      <Editor key={JSON.stringify([hours.data,settings.data,business.timezone])} zones={Array.from(new Set(['UTC',business.timezone,...Intl.supportedValuesOf('timeZone')]))} hours={hours.data} zone={business.timezone} gap={settings.data.gap_minutes}
-        horizon={settings.data.window_days} holidays={settings.data.closed_dates} save={save}/>
+      <SaveForm action={save} className="form card schedule" submit="Save availability" successPath={path+'?saved=1'}>
+        <Editor key={JSON.stringify([hours.data,settings.data,business.timezone])} zones={Array.from(new Set(['UTC',business.timezone,...Intl.supportedValuesOf('timeZone')]))} hours={hours.data} zone={business.timezone} gap={settings.data.gap_minutes}
+          horizon={settings.data.window_days} holidays={settings.data.closed_dates}/>
+      </SaveForm>
       <section className="card"><h2>Preview saved hours</h2>
         {!item||!calendar?<p>Save at least one working day and activate a service to preview slots.</p>:<>
           <p>{business.timezone} · Through {calendar.last_day}</p>

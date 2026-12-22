@@ -1,6 +1,5 @@
 'use client';
 import {useState} from 'react';
-import {useFormStatus} from 'react-dom';
 import {days} from '@/lib/calendar';
 
 type Hours={weekday:number;opens:string;closes:string};
@@ -13,16 +12,12 @@ function Day({day,hours}:{day:number;hours?:Hours}) {
       <label>Closes<input type="time" aria-label={name+' closes'} name={'to'+day} required defaultValue={hours?.closes||'17:00'}/></label></>:<span>Closed</span>}
   </fieldset>;
 }
-function Save(){
-  const {pending}=useFormStatus();
-  return <button disabled={pending}>{pending?'Saving…':'Save availability'}</button>;
-}
-export default function Editor({zones,hours,zone,gap,horizon,holidays,save}:{
-  zones:string[];hours:Hours[];zone:string;gap:number;horizon:number;holidays:string[];save:(form:FormData)=>Promise<void>;
+export default function Editor({zones,hours,zone,gap,horizon,holidays}:{
+  zones:string[];hours:Hours[];zone:string;gap:number;horizon:number;holidays:string[];
 }) {
   const [dates,setDates]=useState(holidays);
   const [date,setDate]=useState('');
-  return <form action={save} className="form card schedule">
+  return <>
     <h2>Weekly hours</h2>
     <p>Check each working day. Unchecked days are closed. Active services are published when you save open hours.</p>
     {[1,2,3,4,5,6,0].map(day=><Day key={day} day={day} hours={hours.find(h=>h.weekday===day)}/>)}
@@ -39,6 +34,5 @@ export default function Editor({zones,hours,zone,gap,horizon,holidays,save}:{
     <label>Closed date<input type="date" name="holiday" value={date} onChange={e=>setDate(e.target.value)}/></label>
     <button className="secondary" type="button" disabled={!date||dates.includes(date)} onClick={()=>{setDates([...dates,date].sort());setDate('');}}>Add closed date</button>
     <p>Changes affect future availability only. Existing bookings keep their original instant.</p>
-    <Save/>
-  </form>;
+  </>;
 }

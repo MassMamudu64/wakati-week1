@@ -42,24 +42,24 @@ export async function createBusiness(formData: FormData) {
   if (error) redirect(errorUrl('/onboarding', error.code === '23505' ? 'Business URL already in use.' : 'Unable to create business.'));
   redirect('/dashboard');
 }
-export async function createService(formData: FormData) {
+export async function createService(_previous: unknown, formData: FormData) {
   const { supabase, business } = await requireBusiness();
   const parsed = serviceSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect(errorUrl('/dashboard/services', 'Check service fields and duration.'));
+  if (!parsed.success) return {ok:false, message:'Check service fields and duration.'};
   const { error } = await supabase.from('services').insert({ business_id: business.id, ...parsed.data });
-  if (error) redirect(errorUrl('/dashboard/services', 'Unable to create service.'));
+  if (error) return {ok:false, message:'Unable to create service.'};
   revalidatePath('/dashboard/services');
-  redirect('/dashboard/services?notice=Service%20created');
+  return {ok:true, message:'Service created'};
 }
-export async function updateService(formData: FormData) {
+export async function updateService(_previous: unknown, formData: FormData) {
   const { supabase, business } = await requireBusiness();
   const id = String(formData.get('id') ?? '');
   const parsed = serviceSchema.safeParse(Object.fromEntries(formData));
-  if (!/^[0-9a-f-]{36}$/.test(id) || !parsed.success) redirect(errorUrl('/dashboard/services', 'Invalid service data.'));
+  if (!/^[0-9a-f-]{36}$/.test(id) || !parsed.success) return {ok:false, message:'Invalid service data.'};
   const { error } = await supabase.from('services').update(parsed.data).eq('id', id).eq('business_id', business.id).select('id').single();
-  if (error) redirect(errorUrl('/dashboard/services', 'Unable to update service.'));
+  if (error) return {ok:false, message:'Unable to update service.'};
   revalidatePath('/dashboard/services');
-  redirect('/dashboard/services?notice=Service%20updated');
+  return {ok:true, message:'Service updated'};
 }
 export async function toggleService(formData: FormData) {
   const { supabase, business } = await requireBusiness();
