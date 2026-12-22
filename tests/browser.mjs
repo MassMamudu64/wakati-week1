@@ -129,6 +129,8 @@ try {
   console.log('Mobile booking, axe and Mailpit acceptance passed');
   await click(mobile,'Check in');
   await mobile.getByRole('alert').waitFor();
+  await page.goto(site+'/dashboard/queue');
+  await page.getByText('No customers waiting.').waitFor();
   // Move just this synthetic appointment into its arrival window.
   const moved = await db.from('appointments').update({starts:new Date(Date.now()-60000),
     ends:new Date(Date.now()+1740000)}).eq('id',receipt);
@@ -137,7 +139,8 @@ try {
   await mobile.getByText(/Position 1/).waitFor();
   await mobile.reload();
   await mobile.getByText(/Position 1/).waitFor();
-  await page.goto(site+'/dashboard/queue');
+  // The owner must see the new arrival without navigating or manually reloading.
+  await page.getByRole('button',{name:'Call next'}).waitFor();
   await customer.setOffline(true);
   await click(page,'Call next');
   await page.getByRole('button',{name:'Complete'}).waitFor();

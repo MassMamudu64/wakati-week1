@@ -6,21 +6,30 @@ import { useEffect } from 'react';
 export default function Live({business,signal}:{business?:string;signal?:string}) {
   const router = useRouter();
   useEffect(()=>{
-    const refresh = () => router.refresh();
+    let disposed = false;
+    const refresh = () => { if (!disposed) router.refresh(); };
     const timer = setInterval(refresh,15000);
     window.addEventListener('online',refresh);
     function subscribe(id:string) {
       const db = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-      const channel = db.channel('queue:'+id).on('postgres_changes',{
-        schema:'public',table:'queue',event:'*',filter:'business_id=eq.'+id
-      },refresh);
-      let disposed = false;
-      void db.auth.getSession().then(async ({data})=>{
-        if (!data.session || disposed) return;
+      let channel: ReturnType<typeof db.channel> | undefined;
+      async function connect() {
+        const {data,error} = await db.auth.getSession();
+        if (disposed || error || !data.session) return;
         await db.realtime.setAuth(data.session.access_token);
-        if (!disposed) channel.subscribe(state=>{if(state==='SUBSCRIBED') refresh();});
+        if (disposed) return;
+        // A socket join can precede Postgres replication. Re-read after the stream is
+        // ready (including reconnects) to cover changes made during the gap.
+        channel = db.channel('queue:'+id, {config:{postgres_changes_options:{wait:true}}})
+          .on('postgres_changes',{
+            schema:'public',table:'queue',event:'*',filter:'business_id=eq.'+id
+          },refresh)
+          .subscribe(state=>{if(state==='SUBSCRIBED') refresh();});
+      }
+      void connect().catch(()=>{
+        if (!disposed) console.warn('Queue subscription unavailable; using periodic refresh.');
       });
-      return () => { disposed = true; void db.removeChannel(channel); };
+      return () => { if (channel) void db.removeChannel(channel); };
     }
     function watch(token:string) {
       const db=createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
@@ -31,6 +40,7 @@ export default function Live({business,signal}:{business?:string;signal?:string}
     const stop=signal && watch(signal);
     const unsubscribe = business && subscribe(business);
     return ()=>{
+      disposed = true;
       clearInterval(timer);
       window.removeEventListener('online',refresh);
       if(stop) stop();

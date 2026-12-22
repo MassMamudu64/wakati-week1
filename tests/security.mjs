@@ -81,19 +81,25 @@ try {
   const advance = (db,ticket,target) => db.rpc('advance_queue',{ticket,target});
   await a.db.realtime.setAuth(ok(await a.db.auth.getSession()).session.access_token);
   await b.db.realtime.setAuth(ok(await b.db.auth.getSession()).session.access_token);
+  // A successful channel join alone does not guarantee that INSERTs are streaming.
+  const streamOptions = {config:{postgres_changes_options:{wait:true}}};
   const foreign = [];
-  const outsider = b.db.channel("foreign").on("postgres_changes",{
+  const outsider = b.db.channel("foreign",streamOptions).on("postgres_changes",{
     event:"INSERT",schema:"public",table:"queue"
   },event=>foreign.push(event.new.number));
   const events = [];
-  const channel = a.db.channel('queue-test').on('postgres_changes',{
+  const channel = a.db.channel('queue-test',streamOptions).on('postgres_changes',{
     event:'INSERT',schema:'public',table:'queue',filter:'business_id=eq.'+a.business.id
   },event=>events.push(event.new.appointment));
 
   try {
     const connect = subscription => new Promise((resolve,reject)=>{
-      const timer = setTimeout(()=>reject(new Error('Realtime subscription timeout')),10000);
-      subscription.subscribe(state=>{if(state==='SUBSCRIBED'){clearTimeout(timer);resolve();}});
+      const timer = setTimeout(()=>reject(new Error('Realtime readiness timeout')),20000);
+      subscription.subscribe(state=>{
+        clearTimeout(timer);
+        if(state==='SUBSCRIBED') resolve();
+        else reject(new Error('Queue subscription failed: '+state));
+      });
     });
     await Promise.all([connect(channel),connect(outsider)]);
     (await Promise.all([check(first),check(first)])).forEach(ok);
