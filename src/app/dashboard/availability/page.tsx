@@ -39,6 +39,7 @@ export default async function Availability({searchParams}:{searchParams:Promise<
   const result=item&&day?await supabase.rpc('slots',{shop:business.slug,item,day}):null;
   const slots:{slot:string}[]=result?.data??[];
   return <>
+    <div className="eyebrow">Business setup · 3 · Save hours, then preview a date</div>
     <div className="row"><h1>Availability</h1><Link href={'/book/'+business.slug}>Public booking page →</Link></div>
     {q.saved==='1'&&<p role="status" className="success">Availability saved.</p>}
     <div className="scheduleLayout">

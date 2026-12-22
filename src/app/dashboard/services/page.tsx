@@ -1,4 +1,4 @@
-﻿import { createService, toggleService, updateService } from '@/app/actions';
+import { createService, toggleService, updateService } from '@/app/actions';
 import { requireBusiness } from '@/lib/auth';
 import SaveForm from '../save-form';
 
@@ -9,6 +9,7 @@ export default async function Services({searchParams}:{searchParams:Promise<{err
     .eq('business_id',business.id).order('created_at',{ascending:false});
   const {error,notice}=await searchParams;
   return <>
+    <div className="eyebrow">Business setup · 2</div>
     <h1>Services</h1>
     <p>Active services appear on your booking page when you set weekly hours.</p>
     {error&&<p role="alert" className="warning">{error}</p>}
