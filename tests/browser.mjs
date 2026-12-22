@@ -149,11 +149,11 @@ try {
   await mobile.getByText(/Position 1/).waitFor();
   await mobile.reload();
   await mobile.getByText(/Position 1/).waitFor();
-  // The owner must see the new arrival without navigating or manually reloading.
-  await page.getByRole('button',{name:'Call next'}).waitFor();
+  // A healthy subscription should show this arrival before the 15-second fallback.
+  await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
   await customer.setOffline(true);
   await click(page,'Call next');
-  await page.getByRole('button',{name:'Complete'}).waitFor();
+  await page.getByRole('button',{name:'Complete'}).waitFor({timeout:10000});
   await customer.setOffline(false);
   await mobile.getByText('Now serving').waitFor({timeout:25000});
   await click(page,'Complete');

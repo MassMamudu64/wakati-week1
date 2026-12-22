@@ -3,11 +3,19 @@ import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-export default function Live({business,signal}:{business?:string;signal?:string}) {
+type LiveProps =
+  | {business:string; onQueueChange:()=>void; signal?:never}
+  | {signal:string; business?:never; onQueueChange?:never};
+
+export default function Live({business,signal,onQueueChange}:LiveProps) {
   const router = useRouter();
   useEffect(()=>{
     let disposed = false;
-    const refresh = () => { if (!disposed) router.refresh(); };
+    const refresh = () => {
+      if (disposed) return;
+      if (onQueueChange) onQueueChange();
+      else router.refresh();
+    };
     const timer = setInterval(refresh,15000);
     window.addEventListener('online',refresh);
     function subscribe(id:string) {
@@ -46,6 +54,6 @@ export default function Live({business,signal}:{business?:string;signal?:string}
       if(stop) stop();
       if(unsubscribe) unsubscribe();
     };
-  },[business,signal,router]);
+  },[business,signal,onQueueChange,router]);
   return null;
 }
