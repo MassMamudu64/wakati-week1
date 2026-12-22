@@ -40,3 +40,13 @@ button:disabled { cursor:not-allowed; }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important; animation:none!important; }
 }
+.operations { margin-block:24px; }
+.operations a {
+  background:var(--pine); color:white; border-radius:var(--radius);
+  padding:var(--space); font-weight:600;
+}
+.operations strong { display:block; color:var(--mint); font-size:36px; }
+@media(max-width:680px) {
+  .operations { grid-template-columns:1fr 1fr; gap:10px; }
+  .operations a:first-child { grid-column:1/-1; }
+}
