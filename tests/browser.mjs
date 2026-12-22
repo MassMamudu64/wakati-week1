@@ -52,7 +52,7 @@ try {
   await page.goto(site+'/onboarding');
   await page.getByLabel('Business name').fill('Browser Studio');
   await page.getByLabel('Public URL slug').fill(slug);
-  await page.getByLabel('Timezone').fill('UTC');
+  await page.getByLabel('Timezone').fill('America/Chicago');
   await click(page,'Create business');
   await page.waitForURL('**/dashboard');
   await click(page,'Sign out');
@@ -111,6 +111,26 @@ try {
   await mobile.getByLabel('Name',{exact:true}).fill('Local Customer');
   await mobile.getByLabel('Email').fill(email);
   await audit(mobile);
+  const review=mobile.getByRole('button',{name:'Review booking'});
+  await review.focus();
+  await mobile.keyboard.press('Enter');
+  const heading=mobile.getByRole('heading',{name:/Review your visit/});
+  await heading.waitFor();
+  assert.ok(await heading.evaluate(el=>el===document.activeElement));
+  const summary=mobile.locator('.review');
+  const text=await summary.innerText();
+  for(const detail of ['Browser Studio','Consultation','30 min','America/Chicago',
+    day.toLocaleDateString('en-US',{dateStyle:'full',timeZone:'UTC'})]) assert.ok(text.includes(detail));
+  assert.match(text,/9:00\s*AM GMT-[56]/);
+  for(const width of [320,768,1280,375]) {
+    await mobile.setViewportSize({width,height:812});
+    await audit(mobile);
+  }
+  await mobile.keyboard.press('Tab');
+  await mobile.keyboard.press('Enter');
+  await review.waitFor();
+  assert.ok(await mobile.locator('input[name=slot]:checked').evaluate(el=>el===document.activeElement));
+  assert.equal(await mobile.getByLabel('Email').inputValue(),email);
   await click(mobile,'Review booking');
   await click(mobile,'Confirm appointment');
   await mobile.getByText('Appointment confirmed').waitFor().catch(async e=>{
@@ -151,7 +171,9 @@ try {
   await mobile.getByText(/Position 1/).waitFor();
   // A healthy subscription should show this arrival before the 15-second fallback.
   await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
+  await mobile.getByText(/Last updated/).waitFor();
   await customer.setOffline(true);
+  await mobile.getByText(/Offline\. Status/).waitFor();
   await click(page,'Call next');
   await page.getByRole('button',{name:'Complete'}).waitFor({timeout:10000});
   await customer.setOffline(false);

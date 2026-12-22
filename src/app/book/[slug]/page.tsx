@@ -15,6 +15,7 @@ export default async function Booking({params,searchParams}:{
   const menu=await db.rpc('catalog',{shop:slug});
   const list:Service[]=menu.data??[];
   const current=list.find(s=>s.service===item)??list[0];
+  if(menu.error) return <main className="container"><p role="alert">Could not load services.</p><Link href={'/book/'+slug}>Try again</Link></main>;
   if(!current) return <main className="container"><h1>Online booking is unavailable</h1><Link href="/">Find another business</Link></main>;
   const user=(await db.auth.getUser()).data.user;
   const profile=user && await readProfile(db,user.id);
