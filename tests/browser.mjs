@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
 import {readFileSync} from 'node:fs';
 import {deliver} from '../scripts/mail.mjs';
+import {checkEarlyHoliday} from './holiday.mjs';
 
 const {API_URL,SERVICE_ROLE_KEY} = JSON.parse(readFileSync(0,'utf8'));
 assert.equal(API_URL,'http://127.0.0.1:54321');
@@ -80,6 +81,11 @@ try {
   await page.getByText('31 available times').waitFor();
   await audit(page);
   console.log('Owner onboarding, service and hours passed');
+  const calendar = await db.rpc('booking_calendar',{shop:slug}).single();
+  assert.ifError(calendar.error);
+  assert.deepEqual(calendar.data.closures,[holiday]);
+  await checkEarlyHoliday(mobile,site+'/book/'+slug,holiday);
+  console.log('Holiday selected before hydration passed');
   await mobile.goto(site+'/book/'+slug);
   const picker=mobile.getByLabel('Date',{exact:true});
   const max=new Date((await picker.getAttribute('min'))+'T00:00:00Z');

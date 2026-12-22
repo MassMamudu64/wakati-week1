@@ -1,6 +1,6 @@
 'use client';
 import {closedReason,days,nextOpen,formatTime,type Calendar} from '@/lib/calendar';
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useFormStatus} from 'react-dom';
 
 export type Service={title:string;zone:string;service:string;label:string;minutes:number};
@@ -14,6 +14,12 @@ export default function BookingForm({calendar,list,service,day,slots,email,name,
 }) {
   const [selected,select]=useState(service);
   const [date,setDate]=useState(day);
+  const dateInput=useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    // A native picker can change the server-rendered field before React attaches onChange.
+    // Keep the business-local YYYY-MM-DD as entered, without a browser timezone conversion.
+    if(dateInput.current) setDate(dateInput.current.value);
+  },[]);
   const [review,setReview]=useState(false);
   const [person,setPerson]=useState(name);
   const [contact,setContact]=useState(email||'');
@@ -32,7 +38,7 @@ export default function BookingForm({calendar,list,service,day,slots,email,name,
           <span>{s.label}<small>{s.minutes} min</small></span></label>)}
       </div></fieldset>
       <div><strong>Weekly hours</strong>{calendar.weekly.map(h=><div key={h.day}>{days[h.day]} · {h.opens.slice(0,5)}–{h.closes.slice(0,5)}</div>)}</div>
-      <label>Date<input name="day" type="date" min={calendar.today} max={calendar.last_day} value={date} onChange={e=>setDate(e.target.value)} required/></label>
+      <label>Date<input ref={dateInput} name="day" type="date" min={calendar.today} max={calendar.last_day} value={date} onChange={e=>setDate(e.target.value)} required/></label>
       {!date&&suggestion&&<button type="button" className="secondary" onClick={()=>setDate(suggestion)}>Use next working day · {suggestion}</button>}
       {date && reason&&<p role="status">{reason} {suggestion&&<button className="secondary" type="button" onClick={()=>setDate(suggestion)}>Use {suggestion}</button>}</p>}
       <button disabled={!!date&&!!reason}>Find times</button>
