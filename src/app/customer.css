@@ -69,3 +69,13 @@
 .selection { border-left:4px solid var(--action); padding-left:var(--space); }
 .customer .choices label { transition:background-color var(--ease); }
 .customer .review .kicker { font-size:15px; letter-spacing:.06em; margin-top:0; }
+.ticket { border-top:5px solid var(--action); margin-block:24px; }
+.position {
+  background:var(--pine); color:white; padding:20px;
+  border-radius:14px; font-size:32px; font-weight:750;
+}
+.position span { display:block; color:var(--mint); font-size:16px; }
+.ticket small { display:block; border-top:1px dashed #96b3ac; padding-top:12px; }
+.ticket > [role=status]:last-child:not(:empty) {
+  background:var(--attention); padding:12px; margin-top:12px;
+}

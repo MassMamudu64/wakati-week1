@@ -57,14 +57,7 @@ export default async function Confirmation({params,searchParams}:{
         <p>This will release your time. You cannot undo this action.</p><button name="action" value="cancel" className="danger">Confirm cancellation</button>
       </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
     </>}
-    {active(info)&&<><Live signal={info.signal}/><section className="card"><div role="status">
-      <div className="kicker">Ticket #{info.number}</div>
-      {info.status==='waiting'?<>{info.place!=null&&<div className="metric">Position {info.place}</div>}
-        <p>Stay nearby. Watch for the team to call you.</p></>:<h2>Please see the team now.</h2>}
-      </div>
-      {info.status==='waiting'&&info.estimate!=null&&<p>Estimated wait: about {info.estimate} minutes</p>}
-      <Freshness checkedAt={checkedAt} zone={info.zone}/>
-    </section></>}
+    {active(info)&&<QueueStatus visit={info} checkedAt={checkedAt}/>}
     <div className="row"><Link href="/account">My visits</Link><Link href={'/book/'+info.shop}>Book another visit</Link></div>
   </div></main>;
 }

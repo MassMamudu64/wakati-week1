@@ -4,10 +4,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 type LiveProps =
-  | {business:string; onQueueChange:()=>void; signal?:never}
-  | {signal:string; business?:never; onQueueChange?:never};
+  | {business:string; onQueueChange:()=>void; onConnection?:never; signal?:never}
+  | {signal:string; onConnection?:(connected:boolean)=>void; business?:never; onQueueChange?:never};
 
-export default function Live({business,signal,onQueueChange}:LiveProps) {
+export default function Live({business,signal,onQueueChange,onConnection}:LiveProps) {
   const router = useRouter();
   useEffect(()=>{
     let disposed = false;
@@ -54,6 +54,6 @@ export default function Live({business,signal,onQueueChange}:LiveProps) {
       if(stop) stop();
       if(unsubscribe) unsubscribe();
     };
-  },[business,signal,onQueueChange,router]);
+  },[business,signal,onQueueChange,onConnection,router]);
   return null;
 }

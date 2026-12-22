@@ -1,8 +1,10 @@
 'use client';
 
+import Live from '@/app/live';
 import {useEffect,useState} from 'react';
 
-export default function Freshness({checkedAt,zone}:{checkedAt:number;zone:string}) {
+export default function Freshness({checkedAt,zone,signal}:{signal:string;checkedAt:number;zone:string}) {
+  const [connected,setConnected]=useState<boolean>();
   const [message,setMessage]=useState('');
   useEffect(()=>{
     // Only a new successful server read clears the warning, never a socket join.
@@ -23,9 +25,10 @@ export default function Freshness({checkedAt,zone}:{checkedAt:number;zone:string
   },[checkedAt]);
   const date=new Date(checkedAt);
   return <>
+    <Live signal={signal} onConnection={setConnected}/>
     <small>Last updated <time dateTime={date.toISOString()}>
       {date.toLocaleString('en-US',{timeZone:zone,dateStyle:'short',timeStyle:'medium'})}
     </time> · {zone}</small>
-    <div role="status">{message}</div>
+    <div role="status">{message || (connected===false?'Live connection interrupted. Checking periodically; status may be outdated.':'')}</div>
   </>;
 }
