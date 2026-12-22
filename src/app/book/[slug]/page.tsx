@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
+import {readProfile} from '@/lib/auth';
 import BookingForm,{type Service} from './form';
 import type {Calendar} from '@/lib/calendar';
 import {z} from 'zod';
@@ -14,9 +15,11 @@ export default async function Booking({params,searchParams}:{
   const menu=await db.rpc('catalog',{shop:slug});
   const list:Service[]=menu.data??[];
   const current=list.find(s=>s.service===item)??list[0];
+  if(menu.error) return <main className="container"><p role="alert">Could not load services.</p><Link href={'/book/'+slug}>Try again</Link></main>;
   if(!current) return <main className="container"><h1>Online booking is unavailable</h1><Link href="/">Find another business</Link></main>;
   const user=(await db.auth.getUser()).data.user;
-  const profile=user&&(await db.from('profiles').select('customer_account,display_name').single()).data;
+  const profile=user && await readProfile(db,user.id);
+  if(user && !profile) redirect('/session');
   const account=profile?.customer_account?user:null;
   const dates=await db.rpc('booking_calendar',{shop:slug});
   const calendar:Calendar=dates.data?.[0];
@@ -28,7 +31,8 @@ export default async function Booking({params,searchParams}:{
     'use server';
     const db=await createClient();
     const signed=(await db.auth.getUser()).data.user;
-    const person=signed&&(await db.from('profiles').select('customer_account').single()).data;
+    const person=signed && await readProfile(db,signed.id);
+    if(signed && !person) redirect('/session');
     const parsed=z.object({name:z.string().trim().min(2).max(100),email:z.string().email().max(254),
       slot:z.string().datetime({offset:true})}).safeParse(Object.fromEntries(form));
     const retry='/book/'+slug+'?error=1&item='+service+'&day='+encodeURIComponent(day||'');

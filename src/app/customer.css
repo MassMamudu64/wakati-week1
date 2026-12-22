@@ -5,16 +5,16 @@
 .customer h1{font-size:clamp(32px,4vw,48px)}
 .customer h2{font-size:25px;margin:28px 0 16px}
 .customer a:not(.button){font-weight:600}
-.hero{display:flex;align-items:center;justify-content:space-between;background:#103f40;color:white;border-radius:26px;padding:clamp(24px,5vw,58px);gap:24px}
+.hero{display:flex;align-items:center;justify-content:space-between;background:var(--pine);color:white;border-radius:26px;padding:clamp(24px,5vw,58px);gap:24px}
 .hero em{color:#a6ead6;font-style:normal}
 .hero p,.hero .kicker{color:#d6efec}
 .kicker{color:#146762;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px}
 .hero svg{max-width:34%;height:auto}
 .hero .search{display:flex;background:white;padding:5px;border-radius:14px;gap:4px;margin-top:24px}
 .search input{border:none;color:#173c3c;min-width:0}
-.customer button,.customer .button,.search button{background:#00676a;color:white;text-align:center}
+.customer button,.customer .button,.search button{background:var(--action);color:white;text-align:center}
 .customer .secondary{background:#e3f1ee;color:#104d4c}
-.customer .shop{display:flex;flex-direction:column;color:#133b3b;transition:box-shadow .2s}
+.customer .shop{display:flex;flex-direction:column;color:#133b3b;transition:box-shadow var(--ease)}
 .shop:hover{box-shadow:0 8px 25px #17424118;text-decoration:none}
 .shop p{margin:0 0 20px;font-weight:400}
 .shop strong{margin-top:auto;color:#00666a}
@@ -42,3 +42,40 @@
 .customer [hidden]{display:none}
 @media(max-width:680px){.nav .ownerLink,.hero svg{display:none}.hero>div{width:100%}.hero{padding:24px 16px}.search button{padding:10px}.nav .brand{font-size:24px}.nav .pill{padding:7px 11px}.nav{gap:10px}.customer .card{padding:17px}.customer .hero h1{font-size:clamp(24px,7.3vw,38px)}}
 .search button{flex:none;white-space:nowrap}.search input{flex:1;width:auto}.customer button:disabled{opacity:.65;cursor:wait}
+
+.customer .times {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+  gap: 8px;
+}
+.customer .times label { padding: 8px; min-height: 48px; font-size: 14px; }
+.customer .choices label:focus-within { outline: 3px solid #a04500; }
+.customer .review h3 { font-size: 24px; margin: 0; letter-spacing: -.03em; }
+.customer .review time {
+  display: grid;
+  border-radius: 12px;
+  padding: 16px;
+  background: #103f40;
+  color: white;
+  font-size: 15px;
+}
+.customer .review time strong { color: #a6ead6; font-size: 24px; }
+.customer .review { overflow-wrap: anywhere; }
+.customer .review h2:focus { outline: 3px solid #a04500; outline-offset: 4px; }
+.hero em { font-family:Georgia,serif; font-style:italic; color:var(--mint); }
+.hero p { max-width:42ch; }
+.hero .search:focus-within { outline:3px solid var(--mint); outline-offset:4px; }
+.customer .shop { border-top:4px solid var(--action); text-decoration:none; }
+.shop strong { text-decoration:underline; text-underline-offset:4px; }
+.selection { border-left:4px solid var(--action); padding-left:var(--space); }
+.customer .choices label { transition:background-color var(--ease); }
+.customer .review .kicker { font-size:15px; letter-spacing:.06em; margin-top:0; }
+.ticket { border-top:5px solid var(--action); margin-block:24px; }
+.position {
+  background:var(--pine); color:white; padding:20px;
+  border-radius:14px; font-size:32px; font-weight:750;
+}
+.position span { display:block; color:var(--mint); font-size:16px; }
+.ticket small { display:block; border-top:1px dashed #96b3ac; padding-top:12px; }
+.ticket > [role=status]:last-child:not(:empty) {
+  background:var(--attention); padding:12px; margin-top:12px;
+}

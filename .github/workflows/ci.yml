@@ -12,6 +12,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Check locked dependencies including development tools
+        run: npm audit --include=dev --audit-level=critical
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck

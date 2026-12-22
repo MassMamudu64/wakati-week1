@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {createClient} from '@supabase/supabase-js';
 import {readFileSync} from 'node:fs';
 import {deliver} from '../scripts/mail.mjs';
+import {checkEarlyHoliday} from './holiday.mjs';
 
 const {API_URL,SERVICE_ROLE_KEY} = JSON.parse(readFileSync(0,'utf8'));
 assert.equal(API_URL,'http://127.0.0.1:54321');
@@ -22,6 +23,16 @@ async function audit(p) {
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
   const results = await new AxeBuilder({page:p}).analyze();
   assert.deepEqual(results.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>v.id),[]);
+}
+async function capture(view,name) {
+  if(!process.env.WAKATI_SHOTS) return;
+  const original=view.viewportSize();
+  for(const width of [375,768,1440]) {
+    await view.setViewportSize({width,height:900});
+    assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
+    await view.screenshot({path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
+  }
+  await view.setViewportSize(original);
 }
 let id,customerId;
 try {
@@ -51,7 +62,7 @@ try {
   await page.goto(site+'/onboarding');
   await page.getByLabel('Business name').fill('Browser Studio');
   await page.getByLabel('Public URL slug').fill(slug);
-  await page.getByLabel('Timezone').fill('UTC');
+  await page.getByLabel('Timezone').fill('America/Chicago');
   await click(page,'Create business');
   await page.waitForURL('**/dashboard');
   await click(page,'Sign out');
@@ -60,12 +71,23 @@ try {
   await page.getByLabel('Password').fill(password);
   await click(page,'Sign in');
   await page.waitForURL('**/dashboard');
-  await page.goto(site+'/dashboard/services');
+  await page.getByText('Today’s bookings').waitFor();
+  await capture(page,'overview');
+  const dashboard = page.getByRole('main');
+  await dashboard.getByRole('link',{name:'Services',exact:true}).click();
+  await page.waitForURL(site+'/dashboard/services');
   await page.getByLabel('Service name').fill('Consultation');
   await page.getByLabel('Duration (minutes)').fill('30');
-  await page.locator('section form button').first().click();
+  await click(page,'Add service');
+  await page.getByText('Service created',{exact:true}).waitFor();
   await page.getByText('Status: Active').waitFor();
-  await page.goto(site+'/dashboard/availability');
+  const service = page.getByRole('article');
+  await service.getByLabel('Description').fill('Appointment only');
+  await click(page,'Save changes');
+  await page.getByRole('status').filter({hasText:'Service updated'}).waitFor();
+  assert.equal(await service.getByLabel('Description').inputValue(),'Appointment only');
+  await dashboard.getByRole('link',{name:'Availability',exact:true}).click();
+  await page.waitForURL(site+'/dashboard/availability');
   const day = new Date(Date.now()+86400000);
   const weekday=day.toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
   await page.getByRole('checkbox',{name:weekday}).check();
@@ -75,11 +97,20 @@ try {
   await page.getByLabel(/Days ahead/).fill('21');
   await click(page,'Save availability');
   await page.getByText('Availability saved.').waitFor();
+  assert.equal(await page.getByLabel(/Days ahead/).inputValue(),'21');
   await page.getByLabel('Preview date').fill(day.toISOString().slice(0,10));
   await click(page,'Preview times');
   await page.getByText('31 available times').waitFor();
   await audit(page);
   console.log('Owner onboarding, service and hours passed');
+  const calendar = await db.rpc('booking_calendar',{shop:slug}).single();
+  assert.ifError(calendar.error);
+  assert.deepEqual(calendar.data.closures,[holiday]);
+  await checkEarlyHoliday(mobile,site+'/book/'+slug,holiday);
+  console.log('Holiday selected before hydration passed');
+  await mobile.goto(site+'/');
+  await capture(mobile,'discover');
+  await audit(mobile);
   await mobile.goto(site+'/book/'+slug);
   const picker=mobile.getByLabel('Date',{exact:true});
   const max=new Date((await picker.getAttribute('min'))+'T00:00:00Z');
@@ -91,10 +122,31 @@ try {
   await picker.fill(new Date(day.getTime()+86400000).toISOString().slice(0,10));
   await mobile.getByText(/Closed on /).waitFor();
   await picker.fill(day.toISOString().slice(0,10));
+  await capture(mobile,'booking');
   await click(mobile,'Find times');
   await mobile.getByLabel('Name',{exact:true}).fill('Local Customer');
   await mobile.getByLabel('Email').fill(email);
   await audit(mobile);
+  const review=mobile.getByRole('button',{name:'Review booking'});
+  await review.focus();
+  await mobile.keyboard.press('Enter');
+  const heading=mobile.getByRole('heading',{name:/Review your visit/});
+  await heading.waitFor();
+  assert.ok(await heading.evaluate(el=>el===document.activeElement));
+  const summary=mobile.locator('.review');
+  const text=await summary.innerText();
+  for(const detail of ['Browser Studio','Consultation','30 min','America/Chicago',
+    day.toLocaleDateString('en-US',{dateStyle:'full',timeZone:'UTC'})]) assert.ok(text.includes(detail));
+  assert.match(text,/9:00\s*AM GMT-[56]/);
+  for(const width of [320,768,1280,375]) {
+    await mobile.setViewportSize({width,height:812});
+    await audit(mobile);
+  }
+  await mobile.keyboard.press('Tab');
+  await mobile.keyboard.press('Enter');
+  await review.waitFor();
+  assert.ok(await mobile.locator('input[name=slot]:checked').evaluate(el=>el===document.activeElement));
+  assert.equal(await mobile.getByLabel('Email').inputValue(),email);
   await click(mobile,'Review booking');
   await click(mobile,'Confirm appointment');
   await mobile.getByText('Appointment confirmed').waitFor().catch(async e=>{
@@ -123,18 +175,25 @@ try {
   console.log('Mobile booking, axe and Mailpit acceptance passed');
   await click(mobile,'Check in');
   await mobile.getByRole('alert').waitFor();
+  await page.goto(site+'/dashboard/queue');
+  await page.getByText('No customers waiting.').waitFor();
   // Move just this synthetic appointment into its arrival window.
   const moved = await db.from('appointments').update({starts:new Date(Date.now()-60000),
     ends:new Date(Date.now()+1740000)}).eq('id',receipt);
   assert.ifError(moved.error);
   await click(mobile,'Check in');
   await mobile.getByText(/Position 1/).waitFor();
+  await mobile.getByText('First in line').waitFor();
+  await capture(mobile,'waiting');
   await mobile.reload();
   await mobile.getByText(/Position 1/).waitFor();
-  await page.goto(site+'/dashboard/queue');
+  // A healthy subscription should show this arrival before the 15-second fallback.
+  await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
+  await mobile.getByText(/Last updated/).waitFor();
   await customer.setOffline(true);
+  await mobile.getByText(/Offline\. Status/).waitFor();
   await click(page,'Call next');
-  await page.getByRole('button',{name:'Complete'}).waitFor();
+  await page.getByRole('button',{name:'Complete'}).waitFor({timeout:10000});
   await customer.setOffline(false);
   await mobile.getByText('Now serving').waitFor({timeout:25000});
   await click(page,'Complete');
@@ -218,8 +277,12 @@ try {
   const mine=mobile.url().split('/').pop();
   assert.ifError((await db.from('appointments').update({starts:new Date(Date.now()+1770000),
     ends:new Date(Date.now()+3570000)}).eq('id',mine)).error);
+  await owner.setOffline(true);
   await click(mobile,'Check in');
   await mobile.getByText(/Position 1/).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Call next'}).count(),0);
+  await owner.setOffline(false);
+  await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
   await click(page,'Call next');
   await mobile.getByText('Now serving').waitFor();
   await click(page,'Complete');

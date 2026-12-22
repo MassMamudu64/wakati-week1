@@ -12,11 +12,11 @@ export default async function Home({searchParams}:{searchParams:Promise<{q?:stri
   const url=(n:number)=>'/?q='+encodeURIComponent(term)+'&p='+n+'#discover';
   return <main className="container customer">
     <section className="hero">
-      <div><div className="kicker">Wakati / Appointments</div>
+      <div><div className="kicker">Appointments · Live queue</div>
         <h1>Bookings Made Easy,<br/><em>Waiting Made Clear.</em></h1>
-        <p>Find a service, save your spot and follow your place in line.</p>
+        <p>Book a visit. Check in when you arrive. Follow your place in line from your phone.</p>
         <form className="form search" action="/#discover" role="search">
-          <input name="q" type="search" aria-label="Business or service" placeholder="Business or service" maxLength={80} defaultValue={term}/>
+          <input name="q" type="search" aria-label="Business or service" placeholder="Salon, barber or service" maxLength={80} defaultValue={term}/>
           <button>Search</button>
         </form>
       </div>
@@ -41,6 +41,6 @@ export default async function Home({searchParams}:{searchParams:Promise<{q?:stri
       </Link>)}</div>}
       <div className="row">{page>0&&<Link href={url(page-1)}>Previous</Link>}{shops.length>12&&<Link href={url(page+1)}>Next</Link>}</div>
     </section>
-    <footer className="row"><Link href="/account">My visits</Link><Link href="/register">List your business</Link></footer>
+    <footer className="row"><Link href="/login">Business sign in</Link><Link href="/account">My visits</Link><Link href="/register">List your business</Link></footer>
   </main>;
 }

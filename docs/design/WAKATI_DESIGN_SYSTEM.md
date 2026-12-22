@@ -1,0 +1,7 @@
+# Wakati interface standards
+
+[Global tokens](../../src/app/globals.css) and [customer patterns](../../src/app/customer.css) use plain CSS. Evergreen pine and mint identify time and position; warm paper separates white working surfaces. Prefer this over cold gray dashboards or bright multi-color status badges: it retains the existing teal brand while reserving amber for written warnings. A visual hypothesis, not a measured preference.
+
+Use system type for operational information, Georgia italic only for the promise. Body line height 1.5, headings 1.2. Use --space (16px), --radius (18px), --shadow and --ease (160ms); --action for primary controls, --ink for text, --attention for delays. Focus uses --focus plus a light surround on dark search. Reduced motion disables transitions. Light only. CSS breakpoint conventions: 480 compact padding, 680 mobile navigation and cards, 800 stacked schedule; keep literals in media rules rather than unsupported var() queries.
+
+Use native labels, fieldsets and details. Keep one confirm action, explicit pending text, alert for failures and polite status for changes. Never replace a failed count with zero. No invented prices, independent walk-ins or implied publish switch. Keep review text grouped by component, format using business timezone, allow wrapping. Before translations, extract complete messages including plurals, test longer strings and obtain community review for Spanish, Somali and Hmong. No translated transactions shipped.

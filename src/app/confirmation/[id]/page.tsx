@@ -1,5 +1,5 @@
 import {closedReason,formatTime,type Calendar} from '@/lib/calendar';
-import Live from '@/app/live';
+import QueueStatus from './queue-status';
 import {active,status,when,type Visit} from '@/app/visit';
 import {createClient} from '@/lib/supabase/server';
 import {redirect} from 'next/navigation';
@@ -12,7 +12,13 @@ export default async function Confirmation({params,searchParams}:{
   const {id}=await params;
   const {day,error,changed}=await searchParams;
   const db=await createClient();
-  const {data}=await db.rpc('wait_status',{receipt:id});
+  const {data,error:readError}=await db.rpc('wait_status',{receipt:id});
+  const checkedAt=Date.now();
+  if(readError) return <main className="container narrow">
+    <h1>Could not refresh your visit</h1>
+    <p role="alert">Your status is unknown. Check your connection or ask staff.</p>
+    <Link href={'/confirmation/'+id}>Try again</Link>
+  </main>;
   const info:Visit=data?.[0];
   if(!info) return <main className="container narrow"><h1>Appointment unavailable</h1>
     <p>Sign in to the account used to book, or check your private link.</p><Link href="/account">My visits</Link></main>;
@@ -41,21 +47,16 @@ export default async function Confirmation({params,searchParams}:{
     {error&&<p className="warning" role="alert">{error==='arrival'?'Check-in unavailable. Check your arrival time or ask staff.':'Unable to change this visit. Choose another available time.'}</p>}
     {changed&&<p role="status">Appointment updated.</p>}
     {info.status==='booked'&&Date.parse(info.ends)>=Date.now()&&<>
-      <form action={arrive}><p>Check in from 30 minutes before your appointment until it ends.</p><button>Check in</button></form>
+      <form action={arrive}><p>You’re booked, not yet in line. Check in from 30 minutes before your appointment until it ends.</p><button>Check in</button></form>
       {info.can_manage?<><details open={!!day}><summary>Reschedule appointment</summary>
         <form><label>New date<input name="day" type="date" min={calendar?.today} max={calendar?.last_day} defaultValue={day} required/></label><button>Show times</button></form>
         {day&&(slots.length?<form action={change}><label>New time<select name="slot" required>{slots.map(({slot})=>
-          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><button>Confirm new time</button></form>:<p role="status">{(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
+          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><button>Confirm new time</button></form>:<p role="status">{times?.error?'Could not load times. Try again.':(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
       </details><details><summary>Cancel appointment</summary><form action={change}>
         <p>This will release your time. You cannot undo this action.</p><button name="action" value="cancel" className="danger">Confirm cancellation</button>
       </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
     </>}
-    {active(info)&&<><Live signal={info.signal}/><section className="card" role="status">
-      <div className="kicker">Ticket #{info.number}</div>
-      {info.status==='waiting'?<><div className="metric">Position {info.place}</div>
-        <p>{Number(info.place)-1} waiting ahead · About {info.estimate} minutes</p></>:<h2>Please see the team now.</h2>}
-      <small>Updates automatically. Wait times are estimates.</small>
-    </section></>}
+    {active(info)&&<QueueStatus visit={info} checkedAt={checkedAt}/>}
     <div className="row"><Link href="/account">My visits</Link><Link href={'/book/'+info.shop}>Book another visit</Link></div>
   </div></main>;
 }

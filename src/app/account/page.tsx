@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
+import {accountPath, readProfile} from '@/lib/auth';
 import {signOut} from '../actions';
 import {active,status,when,type Visit} from '../visit';
 import Live from '../live';
@@ -9,10 +10,9 @@ async function customer() {
   const db=await createClient();
   const user=(await db.auth.getUser()).data.user;
   if(!user) redirect('/login?customer=1');
-  const {data,error}=await db.from('profiles').select('display_name,customer_account').eq('id',user.id).single();
-  if(error) throw new Error('Could not load profile');
-  if(!data.customer_account) redirect('/dashboard');
-  return {db,user,profile:data};
+  const profile=await readProfile(db,user.id);
+  if(!profile?.customer_account) redirect(accountPath(profile));
+  return {db,user,profile};
 }
 async function save(form:FormData) {
   'use server';
