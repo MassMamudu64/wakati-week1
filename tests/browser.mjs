@@ -24,6 +24,16 @@ async function audit(p) {
   const results = await new AxeBuilder({page:p}).analyze();
   assert.deepEqual(results.violations.filter(v=>['critical','serious'].includes(v.impact)).map(v=>v.id),[]);
 }
+async function capture(view,name) {
+  if(!process.env.WAKATI_SHOTS) return;
+  const original=view.viewportSize();
+  for(const width of [375,768,1440]) {
+    await view.setViewportSize({width,height:900});
+    assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
+    await view.screenshot({path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
+  }
+  await view.setViewportSize(original);
+}
 let id,customerId;
 try {
   await page.goto(site+'/register');
@@ -61,6 +71,8 @@ try {
   await page.getByLabel('Password').fill(password);
   await click(page,'Sign in');
   await page.waitForURL('**/dashboard');
+  await page.getByText('Today’s bookings').waitFor();
+  await capture(page,'overview');
   const dashboard = page.getByRole('main');
   await dashboard.getByRole('link',{name:'Services',exact:true}).click();
   await page.waitForURL(site+'/dashboard/services');
@@ -96,6 +108,9 @@ try {
   assert.deepEqual(calendar.data.closures,[holiday]);
   await checkEarlyHoliday(mobile,site+'/book/'+slug,holiday);
   console.log('Holiday selected before hydration passed');
+  await mobile.goto(site+'/');
+  await capture(mobile,'discover');
+  await audit(mobile);
   await mobile.goto(site+'/book/'+slug);
   const picker=mobile.getByLabel('Date',{exact:true});
   const max=new Date((await picker.getAttribute('min'))+'T00:00:00Z');
@@ -107,6 +122,7 @@ try {
   await picker.fill(new Date(day.getTime()+86400000).toISOString().slice(0,10));
   await mobile.getByText(/Closed on /).waitFor();
   await picker.fill(day.toISOString().slice(0,10));
+  await capture(mobile,'booking');
   await click(mobile,'Find times');
   await mobile.getByLabel('Name',{exact:true}).fill('Local Customer');
   await mobile.getByLabel('Email').fill(email);
@@ -167,6 +183,8 @@ try {
   assert.ifError(moved.error);
   await click(mobile,'Check in');
   await mobile.getByText(/Position 1/).waitFor();
+  await mobile.getByText('First in line').waitFor();
+  await capture(mobile,'waiting');
   await mobile.reload();
   await mobile.getByText(/Position 1/).waitFor();
   // A healthy subscription should show this arrival before the 15-second fallback.
