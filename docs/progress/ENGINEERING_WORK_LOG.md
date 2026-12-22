@@ -1,5 +1,9 @@
 # Engineering work log
 
+## 2026-12-22 · Checkpoint 02
+
+[Reproduction, file map, test evidence and Git handoff](ENGINEERING_CHECKPOINT_02.md). Fixed native date hydration, subscription readiness, owner queue refresh, save confirmation, profile validation and recovery. Three consecutive final browser journeys used real non-admin test sessions. The final administrative browser wrapper remains unverified; earlier failures are retained. No hosted writes.
+
 ## 2026-12-22 · Development dependency gate
 
 Base `5f739d2` on dedicated `agents/wakati-audit-infrastructure-improvements`. Scope: fix the reproducible critical development dependency and guard the same boundary in CI. No change to request handling, authorization or schema. [Evidence and rollback](INFRASTRUCTURE_AUDIT.md) · [prior log](WORK_LOG.md).

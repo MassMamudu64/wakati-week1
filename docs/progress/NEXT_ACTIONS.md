@@ -1,5 +1,9 @@
 # NEXT ACTIONS
 
+## Checkpoint 02 takes precedence
+
+Read [Checkpoint 02](ENGINEERING_CHECKPOINT_02.md) for the verified changes and local Git handoff. Do not rerun Checkpoint 01's original fixture commands against a populated database. On a disposable default-port stack, run all five unmodified npm suites, especially the browser test with its scoped Mailpit delivery and cleanup. Verify a fresh build, multiple queue transitions, an offline owner and cold navigation. No hosted write or deployment authorized.
+
 ## Resume here · 2026-12-22
 
 1. In the dedicated worktree run `git status -sb`, `git log --reverse --oneline 5f739d2..HEAD` and `git diff 5f739d2..HEAD -- .github/workflows/ci.yml package-lock.json`. First checkpoint: `59cf169`. Read the [work log](ENGINEERING_WORK_LOG.md) and [audit](../audit/WAKATI_SYSTEM_AUDIT.md).
