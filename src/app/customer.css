@@ -66,3 +66,6 @@
 .hero .search:focus-within { outline:3px solid var(--mint); outline-offset:4px; }
 .customer .shop { border-top:4px solid var(--action); text-decoration:none; }
 .shop strong { text-decoration:underline; text-underline-offset:4px; }
+.selection { border-left:4px solid var(--action); padding-left:var(--space); }
+.customer .choices label { transition:background-color var(--ease); }
+.customer .review .kicker { font-size:15px; letter-spacing:.06em; margin-top:0; }
