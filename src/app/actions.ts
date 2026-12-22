@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { requireBusiness, requireUser } from '@/lib/auth';
+import { accountPath, endSession, readProfile, requireBusiness, requireUser } from '@/lib/auth';
 import { businessSchema, serviceSchema } from '@/lib/validation';
 
 function errorUrl(path: string, message: string) { return path+(path.includes('?')?'&':'?')+'error='+encodeURIComponent(message); }
@@ -23,14 +23,13 @@ export async function signIn(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim();
   const password = String(formData.get('password') ?? '');
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect(errorUrl(customer ? '/login?customer=1' : '/login', 'Invalid email or password.'));
-  const profile = await supabase.from('profiles').select('customer_account').single();
-  redirect(profile.data?.customer_account ? '/account' : '/dashboard');
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) redirect(errorUrl(customer ? '/login?customer=1' : '/login', 'Invalid email or password.'));
+  redirect(accountPath(await readProfile(supabase, data.user.id)));
 }
 export async function signOut(form?: FormData) {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  if (!await endSession(supabase)) redirect('/session?error=logout');
   redirect(form?.get('intent')==='customer'?'/login?customer=1':'/login');
 }
 export async function createBusiness(formData: FormData) {
