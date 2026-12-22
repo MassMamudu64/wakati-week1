@@ -21,3 +21,26 @@ Base `5f739d2` on dedicated `agents/wakati-audit-infrastructure-improvements`. S
 The combined second browser/security run and later Docker stop were declined. No retry of those actions. The test server was stopped; the isolated Docker project `wakati-check-5f739d2` was left running. Scratch project/config and test copies are under ignored node_modules and are not durable. Do not mistake this stack for the original. Final lint, typecheck and build rerun passed. No push, merge, release, external outreach or live writes.
 
 List checkpoints with `git log --reverse --oneline 5f739d2..HEAD`. Review with `git diff 5f739d2..HEAD -- .github/workflows/ci.yml package-lock.json`. See [next actions](NEXT_ACTIONS.md).
+
+## Review map · 2026-12-22
+
+Start with [system audit](../audit/WAKATI_SYSTEM_AUDIT.md) for the decision, owner/customer review and reproducible findings. Checkpoint `59cf169` contains only the first four files below. The subsequent documentation checkpoint records evidence and future work, not additional product changes.
+
+| Changed file | Purpose |
+|---|---|
+| [package-lock.json](../../package-lock.json) | Resolve patched development tooling; inspect the three dev-only entries. |
+| [ci.yml](../../.github/workflows/ci.yml) | Evaluate the full locked graph before dependency installation; fail on critical findings. |
+| [INFRASTRUCTURE_AUDIT.md](INFRASTRUCTURE_AUDIT.md) | Advisory trace, environment targeting, monitoring and recovery plan. |
+| [ENGINEERING_WORK_LOG.md](ENGINEERING_WORK_LOG.md) | Commands, results, limits and review index. |
+| [WAKATI_SYSTEM_AUDIT.md](../audit/WAKATI_SYSTEM_AUDIT.md) | Separate observations from source findings and unknown causes. |
+| [README.md](../architecture/README.md) | Current architecture diagram and boundaries. |
+| [DATABASE.md](../architecture/DATABASE.md) | Ordered migration effects and invariants. |
+| [REQUEST_LIFECYCLE.md](../architecture/REQUEST_LIFECYCLE.md) | Trace auth, booking, queue and delivery. |
+| [REPOSITORY_GUIDE.md](../architecture/REPOSITORY_GUIDE.md) | Locate implementations and related tests. |
+| [LOCAL_DEVELOPMENT.md](../architecture/LOCAL_DEVELOPMENT.md) | Reproduce checks without sharing databases. |
+| [MINNESOTA_MARKET_RESEARCH.md](../market/MINNESOTA_MARKET_RESEARCH.md) | Local data, segment hypotheses and privacy boundaries. |
+| [MINNESOTA_COMPETITOR_ANALYSIS.md](../market/MINNESOTA_COMPETITOR_ANALYSIS.md) | Official plan snapshots and differentiation risks. |
+| [MINNESOTA_GO_TO_MARKET.md](../market/MINNESOTA_GO_TO_MARKET.md) | Interview prompts, consenting cohort and metric definitions. |
+| [MINNESOTA_LAUNCH_ROADMAP.md](MINNESOTA_LAUNCH_ROADMAP.md) | Sequence validation and pilot decisions. |
+| [RELEASE_READINESS.md](RELEASE_READINESS.md) | Explicit no-go gates and evidence required. |
+| [NEXT_ACTIONS.md](NEXT_ACTIONS.md) | Resume commands, scratch-stack state and first manual reproduction. |

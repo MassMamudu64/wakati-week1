@@ -1,0 +1,7 @@
+# Minnesota launch sequence
+
+1. **Now — local evidence only.** Review the [dependency fix](INFRASTRUCTURE_AUDIT.md), [audit register](../audit/WAKATI_SYSTEM_AUDIT.md) and [market evidence](../market/MINNESOTA_MARKET_RESEARCH.md). No public launch. Do not conflate Vercel Production with staging.
+2. **Reliability before features.** Reproduce the holiday failure, stabilize owner Realtime and address Auth failure paths and role-aware recovery. Validate both independent accounts and a guest. Then unify owner rescheduling with Chicago slot selection and make service publication and today's workload obvious.
+3. **Discovery before scope expansion.** With outreach approval, compare solo salon, barber and braiding operators against [existing alternatives](../market/MINNESOTA_COMPETITOR_ANALYSIS.md). Validate whether booked arrivals alone help. If walk-ins are essential, specify capacity, fairness, duplicate prevention, cancellation and tenant authorization before implementing intake. Do not add staff privileges as a shortcut.
+4. **Protected rehearsal.** Separate staging, replay schema, verify callbacks and delivery to a sink, measure booking and queue outcomes, review accessibility and privacy, test restore and rollback. Resolve [gates](RELEASE_READINESS.md).
+5. **Consent-based field test.** Only after approval, follow the [pilot protocol](../market/MINNESOTA_GO_TO_MARKET.md). Compare outcomes to baseline; decide iterate/stop before considering other Minnesota cities. Defer staff calendars, payments, broad reporting and healthcare until separately justified.
