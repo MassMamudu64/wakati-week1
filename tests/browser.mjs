@@ -237,8 +237,12 @@ try {
   const mine=mobile.url().split('/').pop();
   assert.ifError((await db.from('appointments').update({starts:new Date(Date.now()+1770000),
     ends:new Date(Date.now()+3570000)}).eq('id',mine)).error);
+  await owner.setOffline(true);
   await click(mobile,'Check in');
   await mobile.getByText(/Position 1/).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Call next'}).count(),0);
+  await owner.setOffline(false);
+  await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
   await click(page,'Call next');
   await mobile.getByText('Now serving').waitFor();
   await click(page,'Complete');
