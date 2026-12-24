@@ -32,8 +32,8 @@ async function capture(view,name) {
     assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
     await view.evaluate(()=>document.fonts.ready);
     // Fixture addresses, receipt IDs and private URL slugs must stay out of review artifacts.
-    const mask = [view.locator('input[type=email],input[name=slug],.review p:last-of-type,article p:has-text("@example.com")')];
-    await view.screenshot({fullPage:true,mask,path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
+    const mask = [view.locator('input[type=email]:not(:placeholder-shown):valid,.review p:last-of-type,article p:has-text("@example.com")')];
+    await view.screenshot({fullPage:true,mask,maskColor:'lightgray',path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
   }
   await view.setViewportSize(original);
 }
@@ -117,6 +117,14 @@ try {
   console.log('Holiday selected before hydration passed');
   await mobile.goto(site+'/');
   await capture(mobile,'discover');
+  const menu = mobile.getByRole('button',{name:'Menu'});
+  await menu.focus();
+  await mobile.keyboard.press('Enter');
+  assert.ok(await mobile.getByRole('navigation').getByText('Business sign in').isVisible());
+  assert.ok(await mobile.getByRole('link',{name:'Customer sign in'}).isVisible());
+  await mobile.keyboard.press('Escape');
+  assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  assert.ok(await menu.evaluate(el => el === document.activeElement));
   await audit(mobile);
   await mobile.goto(site+'/book/'+slug);
   const picker=mobile.getByLabel('Date',{exact:true});

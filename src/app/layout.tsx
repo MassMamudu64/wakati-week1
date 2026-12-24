@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {createClient} from '@/lib/supabase/server';
 import {accountPath, readProfile} from '@/lib/auth';
 import Brand from './brand';
+import PublicNav from './public-nav';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/manrope';
 import './tokens.css';
@@ -17,13 +18,12 @@ export default async function RootLayout({children}:{children:React.ReactNode}) 
   return <html lang="en"><body>
     <a className="button skip" href="#main">Skip to content</a>
     <header className="nav"><Brand/>
-      <nav className="navlinks" aria-label="Main">
+      {!user ? <PublicNav/> : <nav className="navlinks" aria-label="Main">
         <Link href="/#discover">Discover</Link>
-        {!user&&<Link className="ownerLink" href="/login">For businesses</Link>}
-        <Link className="pill" href={user ? accountPath(profile) : '/login?customer=1'}>
-          {!user ? 'Sign in' : !profile ? 'Account help' : profile.customer_account ? 'My visits' : 'Dashboard'}
+        <Link className="pill" href={accountPath(profile)}>
+          {!profile ? 'Account help' : profile.customer_account ? 'My visits' : 'Dashboard'}
         </Link>
-      </nav>
+      </nav>}
     </header>{children}
   </body></html>;
 }

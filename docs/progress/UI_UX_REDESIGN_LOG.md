@@ -4,3 +4,6 @@ Branch agents/wakati-brand-v2 from c6cbb98. Wakati guidelines v2.0, December 202
 
 ## 1 · Shared foundations · pp. 4–9
 Start with src/app/layout.tsx, brand.tsx, tokens.css, globals.css and customer.css. Stored profile still chooses the account destination. The new shared header and skip link reach the same guarded screens. Native labels, buttons, Submit, status patterns and local variable fonts replace competing type, color and target rules. See [system](../design/DESIGN_SYSTEM.md). The full run and 17 contrast pairs passed. Compared mobile register, tablet overview and wide services. Header wrapping and overview layout are addressed in 2 and 5. The CSS build warned about mixed support for flex start alignment on the pilot shop card, removed in 2.
+
+## 2 · Discovery · pp. 3, 6, 10
+Follow src/app/page.tsx → discover(term,page_index) → published shop links. The kit calendar informed calendar-art.tsx, with page-specific layout in home.css. PublicNav distinguishes owners, customers and private guest links. Signed-in navigation still uses accountPath. The full run passed, including mobile Menu, Escape and focus return. Compared all four home widths. Two intermediate foundation captures caught the loading state, so use the original baseline and wait for main content in future captures. No walk-in button or unverified marketing screenshot.
