@@ -1,4 +1,7 @@
 import {closedReason,formatTime,type Calendar} from '@/lib/calendar';
+import Submit from '@/app/submit';
+import Progress from '@/app/book/[slug]/progress';
+import '@/app/book/[slug]/booking.css';
 import QueueStatus from './queue-status';
 import {active,status,when,type Visit} from '@/app/visit';
 import {createClient} from '@/lib/supabase/server';
@@ -43,17 +46,21 @@ export default async function Confirmation({params,searchParams}:{
   return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="kicker">{info.title}</div>
     <h1>{info.status==='booked'&&status(info)==='Confirmed'?'Appointment confirmed':status(info)}</h1>
-    <h2>{info.label}</h2><p>{when(info)}</p>
+    {status(info)==='Confirmed' && <Progress step={4}/>}
+    <section className="card visitDetails">
+      <h2>{info.label}</h2>
+      <p><time dateTime={info.starts}>{when(info)}</time> · {Math.round((Date.parse(info.ends)-Date.parse(info.starts))/60000)} min</p>
+    </section>
     {error&&<p className="warning" role="alert">{error==='arrival'?'Check-in unavailable. Check your arrival time or ask staff.':'Unable to change this visit. Choose another available time.'}</p>}
     {changed&&<p role="status">Appointment updated.</p>}
     {info.status==='booked'&&Date.parse(info.ends)>=Date.now()&&<>
-      <form action={arrive}><p>You’re booked, not yet in line. Check in from 30 minutes before your appointment until it ends.</p><button>Check in</button></form>
+      <form action={arrive}><p>You’re booked, not yet in line. Check in from 30 minutes before your appointment until it ends.</p><Submit busy="Checking in…">Check in</Submit></form>
       {info.can_manage?<><details open={!!day}><summary>Reschedule appointment</summary>
         <form><label>New date<input name="day" type="date" min={calendar?.today} max={calendar?.last_day} defaultValue={day} required/></label><button>Show times</button></form>
         {day&&(slots.length?<form action={change}><label>New time<select name="slot" required>{slots.map(({slot})=>
-          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><button>Confirm new time</button></form>:<p role="status">{times?.error?'Could not load times. Try again.':(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
+          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><Submit>Confirm new time</Submit></form>:<p role="status">{times?.error?'Could not load times. Try again.':(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
       </details><details><summary>Cancel appointment</summary><form action={change}>
-        <p>This will release your time. You cannot undo this action.</p><button name="action" value="cancel" className="danger">Confirm cancellation</button>
+        <p>This will release your time. You cannot undo this action.</p><Submit name="action" value="cancel" className="danger" busy="Cancelling…">Confirm cancellation</Submit>
       </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
     </>}
     {active(info)&&<QueueStatus visit={info} checkedAt={checkedAt}/>}

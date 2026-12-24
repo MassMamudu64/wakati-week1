@@ -26,6 +26,7 @@ async function audit(p) {
 }
 async function capture(view,name) {
   if(!process.env.WAKATI_SHOTS) return;
+  await view.locator('main h1').first().waitFor();
   const original=view.viewportSize();
   for(const width of [375,768,1024,1440]) {
     await view.setViewportSize({width,height:900});
@@ -143,6 +144,11 @@ try {
   await mobile.getByLabel('Email').fill(email);
   await audit(mobile);
   await capture(mobile,'times');
+  const selection = mobile.getByRole('complementary',{name:'Booking summary'});
+  assert.match(await selection.innerText(),/9:00\s*AM GMT-[56]/);
+  await mobile.locator('input[name=slot]').nth(1).check();
+  assert.match(await selection.innerText(),/9:15\s*AM GMT-[56]/);
+  await mobile.locator('input[name=slot]').first().check();
   const review=mobile.getByRole('button',{name:'Review booking'});
   await review.focus();
   await mobile.keyboard.press('Enter');
@@ -150,6 +156,10 @@ try {
   await heading.waitFor();
   assert.ok(await heading.evaluate(el=>el===document.activeElement));
   await capture(mobile,'review');
+  const early = await db.from('appointments').select('id').eq('email',email);
+  assert.ifError(early.error);
+  assert.equal(early.data.length,0,'Review must not reserve');
+  assert.match(await mobile.locator('.progress [aria-current]').innerText(),/Your details/);
   const summary=mobile.locator('.review');
   const text=await summary.innerText();
   for(const detail of ['Browser Studio','Consultation','30 min','America/Chicago',
@@ -288,7 +298,10 @@ try {
   await mobile.getByLabel('New date').fill(dateText);
   await click(mobile,'Show times');
   await click(mobile,'Confirm new time');
-  await mobile.getByText('Appointment updated.').waitFor();
+  await mobile.getByText('Appointment updated.').waitFor().catch(async error => {
+    console.log('Reschedule state',await mobile.locator('h1,[role=alert]').allTextContents());
+    throw error;
+  });
   await mobile.getByText('Cancel appointment',{exact:true}).click();
   await click(mobile,'Confirm cancellation');
   await mobile.getByRole('heading',{name:'Cancelled'}).waitFor();

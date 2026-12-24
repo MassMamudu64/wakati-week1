@@ -3,7 +3,7 @@ import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
 import {readProfile} from '@/lib/auth';
 import BookingForm,{type Service} from './form';
-import type {Calendar} from '@/lib/calendar';
+import {formatDay, type Calendar} from '@/lib/calendar';
 import {z} from 'zod';
 
 export default async function Booking({params,searchParams}:{
@@ -23,7 +23,7 @@ export default async function Booking({params,searchParams}:{
   const account=profile?.customer_account?user:null;
   const dates=await db.rpc('booking_calendar',{shop:slug});
   const calendar:Calendar=dates.data?.[0];
-  if(!calendar) return <main id="main" tabIndex={-1} className="container"><p role="alert">Unable to load the booking calendar. Please try again.</p></main>;
+  if(!calendar) return <main id="main" tabIndex={-1} className="container"><p role="alert">Unable to load the booking calendar.</p><a href={'/book/'+slug}>Try again</a></main>;
   const result=day?await db.rpc('slots',{shop:slug,item:current.service,day}):null;
   const service=current.service;
   const identity=account?.id;
@@ -36,18 +36,20 @@ export default async function Booking({params,searchParams}:{
     const parsed=z.object({name:z.string().trim().min(2).max(100),email:z.string().email().max(254),
       slot:z.string().datetime({offset:true})}).safeParse(Object.fromEntries(form));
     const retry='/book/'+slug+'?error=1&item='+service+'&day='+encodeURIComponent(day||'');
-    if(!parsed.success || (person?.customer_account?signed?.id:undefined)!==identity) redirect(retry);
+    if(form.get('confirm')!=='yes' || !parsed.success || (person?.customer_account?signed?.id:undefined)!==identity) redirect(retry);
     const {data,error}=await db.rpc('reserve',{shop:slug,item:service,chosen:parsed.data.slot,
       customer_name:parsed.data.name,contact:parsed.data.email});
     if(error||!data) redirect(retry);
     redirect('/confirmation/'+data);
   }
-  return <main id="main" tabIndex={-1} className="container customer"><div className="column">
+  return <main id="main" tabIndex={-1} className="container customer booking">
     <Link href="/#discover">← All businesses</Link>
-    <h1 style={{marginTop:18}}>{current.title}</h1><p>Times in {current.zone} · Book through {calendar.last_day}</p>
+    <div className="eyebrow">{current.title}</div>
+    <h1>Book an appointment</h1>
+    <p>Times in {current.zone} · Book through {formatDay(calendar.last_day)}</p>
     {!user&&<p>Book as a guest or <Link href="/login?customer=1">sign in</Link> to manage visits later.</p>}
-    {error&&<p className="warning" role="alert">Booking not confirmed. Check your details and choose another available time.</p>}
+    {error&&<p className="warning" role="alert">Booking not confirmed. The time may have been taken. Check your details and choose an available time.</p>}
     <BookingForm calendar={calendar} key={service+day+error} list={list} service={service} day={day||''} slots={result?.data??[]}
       failed={!!result?.error} email={account?.email} name={profile?.display_name||''} reserve={reserve}/>
-  </div></main>;
+  </main>;
 }
