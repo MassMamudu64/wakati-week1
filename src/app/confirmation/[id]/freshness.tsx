@@ -1,9 +1,11 @@
 'use client';
 
+import {useRouter} from 'next/navigation';
 import Live from '@/app/live';
 import {useEffect,useState} from 'react';
 
 export default function Freshness({checkedAt,zone,signal}:{signal:string;checkedAt:number;zone:string}) {
+  const router = useRouter();
   const [connected,setConnected]=useState<boolean>();
   const [message,setMessage]=useState('');
   useEffect(()=>{
@@ -29,6 +31,9 @@ export default function Freshness({checkedAt,zone,signal}:{signal:string;checked
     <small>Last updated <time dateTime={date.toISOString()}>
       {date.toLocaleString('en-US',{timeZone:zone,dateStyle:'short',timeStyle:'medium'})}
     </time> · {zone}</small>
-    <div role="status">{message || (connected===false?'Live connection interrupted. Checking periodically; status may be outdated.':'')}</div>
+    <div role="status" className="connection">
+      {message || (connected===false ? 'Live connection interrupted. Checking periodically. Status may be outdated.' : '')}
+    </div>
+    <button className="secondary refresh" onClick={()=>router.refresh()}>Refresh status</button>
   </>;
 }

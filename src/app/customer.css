@@ -15,10 +15,10 @@
 .times { grid-template-columns: repeat(auto-fit,minmax(min(100%,136px),1fr)); gap: var(--s2); }
 .times label { min-height: 48px; padding: var(--s2); }
 .selection { border-left: 4px solid var(--action); padding-left: var(--s4); }
-.review time, .position { display: grid; border-radius: var(--radius-md); padding: var(--s4); background: var(--panel); color: var(--on-panel); }
+.review time { display: grid; border-radius: var(--radius-md); padding: var(--s4); background: var(--panel); color: var(--on-panel); }
 .review time strong { color: var(--accent); font: var(--h3); }
 .ticket { margin-block: var(--s6); }
-.position { font: var(--h2); }
-.position span { color: var(--accent); font: var(--text); }
+.status[data-state="cancelled"] { color: var(--danger); background: var(--danger-bg); }
+.status[data-state="waiting"] { color: var(--ink); background: var(--time); }
 .ticket small { display: block; border-top: 1px dashed var(--input-edge); padding-top: var(--s3); }
-.ticket > [role=status]:last-child:not(:empty) { background: var(--time); padding: var(--s3); margin-top: var(--s3); }
+.ticket .connection:not(:empty) { background: var(--time); padding: var(--s3); margin-top: var(--s3); }

@@ -38,6 +38,30 @@ async function capture(view,name) {
   }
   await view.setViewportSize(original);
 }
+// Hold only background server reads in a second tab. The first receipt remains live.
+async function checkStaleTicket(context, url) {
+  const stale = await context.newPage();
+  await stale.clock.install();
+  let resume;
+  const held = new Promise(resolve => { resume=resolve; });
+  try {
+    await stale.route('**/*', async route => {
+      if (route.request().headers().rsc) await held;
+      await route.continue();
+    });
+    await stale.goto(url);
+    await stale.getByText(/Last updated/).waitFor();
+    await stale.getByRole('button',{name:'Refresh status'}).click();
+    await stale.clock.fastForward(36000);
+    await stale.getByText(/Updates delayed/).waitFor({timeout:5000});
+    resume();
+    await stale.getByText(/Updates delayed/).waitFor({state:'hidden',timeout:5000});
+    console.log('Stale warning and successful read recovery passed');
+  } finally {
+    resume();
+    await stale.close();
+  }
+}
 let id,customerId;
 try {
   await page.goto(site+'/register');
@@ -219,6 +243,10 @@ try {
   // A healthy subscription should show this arrival before the 15-second fallback.
   await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
   await mobile.getByText(/Last updated/).waitFor();
+  await mobile.getByText('Estimated wait',{exact:true}).waitFor();
+  await mobile.getByText('About 0 min',{exact:true}).waitFor();
+  assert.match(await mobile.getByRole('region',{name:'Visit progress'}).ariaSnapshot(),/Position 1/);
+  await checkStaleTicket(customer,mobile.url());
   await customer.setOffline(true);
   await mobile.getByText(/Offline\. Status/).waitFor();
   await click(page,'Call next');

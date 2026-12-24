@@ -3,7 +3,7 @@ import Submit from '@/app/submit';
 import Progress from '@/app/book/[slug]/progress';
 import '@/app/book/[slug]/booking.css';
 import QueueStatus from './queue-status';
-import {active,status,when,type Visit} from '@/app/visit';
+import {status,when,type Visit} from '@/app/visit';
 import {createClient} from '@/lib/supabase/server';
 import {redirect} from 'next/navigation';
 import Link from 'next/link';
@@ -45,7 +45,10 @@ export default async function Confirmation({params,searchParams}:{
   }
   return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="kicker">{info.title}</div>
-    <h1>{info.status==='booked'&&status(info)==='Confirmed'?'Appointment confirmed':status(info)}</h1>
+    <div aria-live="polite" aria-atomic="true">
+      <h1>{info.status==='booked' && status(info)==='Confirmed' ? 'Appointment confirmed' : status(info)}</h1>
+    </div>
+    <QueueStatus visit={info} checkedAt={checkedAt}/>
     {status(info)==='Confirmed' && <Progress step={4}/>}
     <section className="card visitDetails">
       <h2>{info.label}</h2>
@@ -63,7 +66,6 @@ export default async function Confirmation({params,searchParams}:{
         <p>This will release your time. You cannot undo this action.</p><Submit name="action" value="cancel" className="danger" busy="Cancelling…">Confirm cancellation</Submit>
       </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
     </>}
-    {active(info)&&<QueueStatus visit={info} checkedAt={checkedAt}/>}
     <div className="row"><Link href="/account">My visits</Link><Link href={'/book/'+info.shop}>Book another visit</Link></div>
   </div></main>;
 }
