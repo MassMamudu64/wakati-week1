@@ -33,7 +33,7 @@ async function capture(view,name) {
     assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
     await view.evaluate(()=>document.fonts.ready);
     // Fixture addresses, receipt IDs and private URL slugs must stay out of review artifacts.
-    const mask = [view.locator('input[type=email]:not(:placeholder-shown):valid,.review p:last-of-type,article p:has-text("@example.com")')];
+    const mask = [view.locator('input[type=email]:not(:placeholder-shown):valid,.review p:last-of-type,.contact')];
     await view.screenshot({fullPage:true,mask,maskColor:'lightgray',path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
   }
   await view.setViewportSize(original);
@@ -61,6 +61,40 @@ async function checkStaleTicket(context, url) {
     resume();
     await stale.close();
   }
+}
+async function verifyOwnerChanges(page,db,shop,day) {
+  const menu = await db.rpc('catalog',{shop}).single();
+  assert.ifError(menu.error);
+  const item = menu.data.service;
+  const available = await db.rpc('slots',{shop,item,day});
+  assert.ifError(available.error);
+  const chosen = available.data.at(-1).slot;
+  const extra = await db.rpc('reserve',{shop,item,chosen,customer_name:'Move Fixture',contact:crypto.randomUUID()+'@example.com'});
+  assert.ifError(extra.error);
+  const row = page.getByRole('row').filter({hasText:'Move Fixture'});
+  await page.reload();
+  await row.getByText('Reschedule').click();
+  await row.getByLabel('New date').fill(day);
+  await row.getByRole('button',{name:'Find times'}).click();
+  const select = row.getByLabel(/New time/);
+  await select.waitFor();
+  assert.match(await select.innerText(),/GMT-[56]/);
+  const expected = await select.inputValue();
+  assert.notEqual(Date.parse(expected),Date.parse(chosen));
+  await row.getByRole('button',{name:'Confirm new time'}).click();
+  await page.getByText('Appointment updated.').waitFor();
+  const read = async () => {
+    const result = await db.from('appointments').select('starts,cancelled').eq('id',extra.data).single();
+    assert.ifError(result.error);
+    return result.data;
+  };
+  assert.equal(Date.parse((await read()).starts),Date.parse(expected));
+  await row.getByText('Cancel appointment').click();
+  assert.equal((await read()).cancelled,false);
+  await row.getByRole('button',{name:'Confirm cancellation'}).click();
+  await row.waitFor({state:'detached'});
+  assert.equal((await read()).cancelled,true);
+  console.log('Owner reschedule instant and explicit cancellation passed');
 }
 let id,customerId;
 try {
@@ -118,7 +152,10 @@ try {
   assert.equal(await service.getByLabel('Description').inputValue(),'Appointment only');
   await capture(page,'services');
   await dashboard.getByRole('link',{name:'Availability',exact:true}).click();
-  await page.waitForURL(site+'/dashboard/availability');
+  await page.waitForURL(site+'/dashboard/availability').catch(async error=>{
+    console.log('Hours navigation',new URL(page.url()).pathname,await page.locator('h1,[role=alert]').allTextContents());
+    throw error;
+  });
   const day = new Date(Date.now()+86400000);
   const weekday=day.toLocaleDateString('en-US',{weekday:'long',timeZone:'UTC'});
   await page.getByRole('checkbox',{name:weekday}).check();
@@ -208,7 +245,11 @@ try {
   await capture(mobile,'confirmed');
   const receipt = mobile.url().split('/').pop();
   await page.goto(site+'/dashboard/appointments');
-  await page.locator('article').filter({hasText:receipt}).getByText(/Local Customer/).waitFor();
+  const receiptRow = page.getByRole('row').filter({has:page.locator('input[name=ticket][value="'+receipt+'"]')});
+  await receiptRow.getByRole('cell',{name:/^Local Customer/}).waitFor();
+  assert.ok(!(await receiptRow.innerText()).includes(receipt),'Private ID visible in appointment table');
+  assert.match(await receiptRow.innerText(),/9:00\s*AM GMT-[56]/);
+  await capture(page,'appointments');
   await audit(page);
   console.log('Owner preview and dashboard confirmation passed');
   const job = await db.from('notifications').select().eq('appointment',receipt).single();
@@ -225,6 +266,7 @@ try {
     assert.equal(sent.ok,true);
   });
   console.log('Mobile booking, axe and Mailpit acceptance passed');
+  await verifyOwnerChanges(page,db,slug,day.toISOString().slice(0,10));
   await click(mobile,'Check in');
   await mobile.getByRole('alert').waitFor();
   await page.goto(site+'/dashboard/queue');

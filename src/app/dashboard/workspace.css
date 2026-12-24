@@ -1,0 +1,65 @@
+.owner {
+  display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: var(--s6);
+}
+.workArea { min-width: 0; }
+.workspace {
+  background: var(--panel); border-radius: var(--radius); padding: var(--s3);
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1);
+}
+.workspace a, .workspace button {
+  padding: var(--s2) var(--s3); color: var(--on-panel); text-decoration: none;
+  border-radius: var(--radius-sm); font: var(--small); font-weight: 600;
+}
+.workspace [aria-current] { background: var(--accent); color: var(--ink); }
+.workspace a:hover { text-decoration: underline; }
+.workspace button { width: 100%; justify-content: flex-start; background: transparent; border-color: var(--accent); }
+.operations { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-block: var(--s6); }
+.operations a {
+  display: grid; padding: var(--s4); background: var(--surface); text-decoration: none;
+  border-radius: var(--radius-md); border: 1px solid var(--border); color: var(--ink); font: var(--small);
+  font-weight: 600; gap: var(--s2);
+}
+.operations a:first-child { grid-column: 1/-1; }
+.operations a:nth-child(2) { background: var(--time); }
+.operations a:last-child { background: var(--accent); }
+.operations a:hover { border-color: var(--action); }
+.operations strong { font: var(--h1); }
+.owner .grid { align-items: start; }
+.owner .card h2 { font: var(--h3); }
+.owner .service { margin-top: var(--s4); }
+.owner details { margin: 0; }
+.owner .form + .form { margin-top: var(--s3); }
+.owner .queueRow {
+  display: grid; gap: var(--s3); align-items: center;
+  grid-template-columns: minmax(0,1fr) auto;
+}
+.queueRow + .queueRow { margin-top: var(--s4); }
+.queueRow h2 { margin: 0; }
+.queueRow details { grid-column: 1/-1; border-top: 1px solid var(--border); }
+.queueRow summary, .bookings details:last-child summary { color: var(--danger); }
+.bookings { width: 100%; border-spacing: 0; table-layout: fixed; margin-top: var(--s4); font: var(--small); }
+.bookings small { display: block; }
+.bookings th, .bookings td { text-align: left; vertical-align: top; padding: var(--s3); }
+.bookings thead { background: var(--selected); }
+.bookings tbody tr { background: var(--surface); }
+.bookings tbody :is(th,td) { border-bottom: 1px solid var(--border); }
+.bookings thead th:last-child { width: 31%; }
+.bookings select, .bookings input { max-width: 100%; }
+@media (max-width: 767px) {
+  .bookings, .bookings tbody, .bookings tr, .bookings td, .bookings tbody th { display: block; }
+  .bookings thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .bookings tbody tr { padding: var(--s4); border-radius: var(--radius-md); margin-bottom: var(--s4); }
+  .bookings tbody :is(th,td) { padding: var(--s1); border: none; }
+  .bookings tbody th { font: var(--h3); }
+}
+@media (min-width: 768px) {
+  .workspace { grid-template-columns: repeat(3,1fr); }
+  .operations { grid-template-columns: repeat(3,1fr); }
+  .operations a:first-child { grid-column: auto; }
+}
+@media (min-width: 1024px) {
+  .owner { grid-template-columns: 192px minmax(0,1fr); }
+  .workspace { grid-template-columns: 1fr; }
+  .workspace form { margin-top: var(--s6); }
+  .operations a { padding: var(--s6); }
+}

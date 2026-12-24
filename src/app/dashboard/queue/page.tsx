@@ -13,7 +13,9 @@ export default async function Queue({searchParams}:{searchParams:Promise<{error?
   const {supabase,business} = await requireBusiness();
   const rows = await readQueue(supabase, business.id);
   return <>
+    <div className="eyebrow">{business.name}</div>
     <h1>Live queue</h1>
+    <p>Check-ins appear in arrival order. Call next starts service for the first person waiting.</p>
     {(await searchParams).error && <p role="alert">Change failed. Check current ticket status.</p>}
     <Tickets key={business.id} business={business.id} initial={rows} advance={advance}/>
   </>;

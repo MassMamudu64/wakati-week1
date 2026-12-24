@@ -40,15 +40,16 @@ export default async function Availability({searchParams}:{searchParams:Promise<
   const slots:{slot:string}[]=result?.data??[];
   return <>
     <div className="eyebrow">Business setup · 3 · Save hours, then preview a date</div>
-    <div className="row"><h1>Availability</h1><Link href={'/book/'+business.slug}>Public booking page →</Link></div>
+    <div className="row"><h1>Availability</h1><a href="#preview">Preview saved hours ↓</a></div>
     {q.saved==='1'&&<p role="status" className="success">Availability saved.</p>}
     <div className="scheduleLayout">
       <SaveForm action={save} className="form card schedule" submit="Save availability" successPath={path+'?saved=1'}>
         <Editor key={JSON.stringify([hours.data,settings.data,business.timezone])} zones={Array.from(new Set(['UTC',business.timezone,...Intl.supportedValuesOf('timeZone')]))} hours={hours.data} zone={business.timezone} gap={settings.data.gap_minutes}
           horizon={settings.data.window_days} holidays={settings.data.closed_dates}/>
       </SaveForm>
-      <section className="card"><h2>Preview saved hours</h2>
+      <section className="card" id="preview" tabIndex={-1}><h2>Preview saved hours</h2>
         {!item||!calendar?<p>Save at least one working day and activate a service to preview slots.</p>:<>
+          <Link href={'/book/'+business.slug}>View booking page →</Link>
           <p>{business.timezone} · Through {calendar.last_day}</p>
           <form className="form"><label>Service<select name="item" defaultValue={item}>
             {services.map(s=><option key={s.service} value={s.service}>{s.label} · {s.minutes} min</option>)}

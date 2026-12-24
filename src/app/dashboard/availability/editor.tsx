@@ -7,6 +7,7 @@ function Day({day,hours}:{day:number;hours?:Hours}) {
   const [open,setOpen]=useState(!!hours);
   const name=days[day];
   return <fieldset className="weekday">
+    <legend className="srOnly">{name} hours</legend>
     <label><input type="checkbox" name={'day'+day} checked={open} onChange={e=>setOpen(e.target.checked)}/>{name}</label>
     {open?<><label>Opens<input type="time" aria-label={name+' opens'} name={'from'+day} required defaultValue={hours?.opens||'09:00'}/></label>
       <label>Closes<input type="time" aria-label={name+' closes'} name={'to'+day} required defaultValue={hours?.closes||'17:00'}/></label></>:<span>Closed</span>}
