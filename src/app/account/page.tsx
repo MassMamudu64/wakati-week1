@@ -1,3 +1,4 @@
+import Submit from '../submit';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
@@ -47,8 +48,8 @@ export default async function Account({searchParams}:{searchParams:Promise<{erro
     <div className="row"><h1>My visits</h1><Link href="/#discover" className="button">Book a visit</Link></div>
     {q.error&&<p role="alert">Could not save your name.</p>}{q.saved&&<p role="status">Profile saved.</p>}
     <details><summary>Profile · {profile.display_name||user.email}</summary>
-      <form action={save}><p>{user.email}</p><label>Display name<input name="name" minLength={2} maxLength={100} required defaultValue={profile.display_name||''}/></label><button>Save profile</button></form>
-      <form action={signOut}><input type="hidden" name="intent" value="customer"/><button className="secondary">Sign out</button></form>
+      <form action={save}><p>{user.email}</p><label>Display name<input name="name" minLength={2} maxLength={100} required defaultValue={profile.display_name||''}/></label><Submit>Save profile</Submit></form>
+      <form action={signOut}><input type="hidden" name="intent" value="customer"/><Submit className="secondary" busy="Signing out…">Sign out</Submit></form>
     </details>
     {error?<p role="alert">Could not load visits. Please refresh.</p>:<>
       {queue.length>0&&<h2>Live tickets</h2>}

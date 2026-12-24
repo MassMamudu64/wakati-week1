@@ -100,6 +100,7 @@ let id,customerId;
 try {
   await page.goto(site+'/register');
   await capture(page,'register');
+  await audit(page);
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/Password/).fill(password);
   await click(page,'Create account');
@@ -124,6 +125,7 @@ try {
   console.log('Registration and local email confirmation passed');
   await page.goto(site+'/onboarding');
   await capture(page,'onboarding');
+  await audit(page);
   await page.getByLabel('Business name').fill('Browser Studio');
   await page.getByLabel('Public URL slug').fill(slug);
   await page.getByLabel('Timezone').fill('America/Chicago');
@@ -131,6 +133,7 @@ try {
   await page.waitForURL('**/dashboard');
   await click(page,'Sign out');
   await page.waitForURL('**/login');
+  await capture(page,'login');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(password);
   await click(page,'Sign in');
@@ -302,6 +305,8 @@ try {
   console.log('Arrival window, refresh, reconnect and completion passed');
   const personal=crypto.randomUUID()+'@example.com';
   await mobile.goto(site+'/register?customer=1');
+  await capture(mobile,'personal');
+  await audit(mobile);
   await mobile.getByLabel('Email').fill(personal);
   await mobile.getByLabel(/Password/).fill(password);
   await click(mobile,'Create account');
