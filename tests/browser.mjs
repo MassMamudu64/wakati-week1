@@ -27,16 +27,20 @@ async function audit(p) {
 async function capture(view,name) {
   if(!process.env.WAKATI_SHOTS) return;
   const original=view.viewportSize();
-  for(const width of [375,768,1440]) {
+  for(const width of [375,768,1024,1440]) {
     await view.setViewportSize({width,height:900});
     assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
-    await view.screenshot({path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
+    await view.evaluate(()=>document.fonts.ready);
+    // Fixture addresses, receipt IDs and private URL slugs must stay out of review artifacts.
+    const mask = [view.locator('input[type=email],input[name=slug],.review p:last-of-type,article p:has-text("@example.com")')];
+    await view.screenshot({fullPage:true,mask,path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
   }
   await view.setViewportSize(original);
 }
 let id,customerId;
 try {
   await page.goto(site+'/register');
+  await capture(page,'register');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/Password/).fill(password);
   await click(page,'Create account');
@@ -60,6 +64,7 @@ try {
   assert.equal(new URL(verified.headers().location,site).pathname,'/onboarding');
   console.log('Registration and local email confirmation passed');
   await page.goto(site+'/onboarding');
+  await capture(page,'onboarding');
   await page.getByLabel('Business name').fill('Browser Studio');
   await page.getByLabel('Public URL slug').fill(slug);
   await page.getByLabel('Timezone').fill('America/Chicago');
@@ -86,6 +91,7 @@ try {
   await click(page,'Save changes');
   await page.getByRole('status').filter({hasText:'Service updated'}).waitFor();
   assert.equal(await service.getByLabel('Description').inputValue(),'Appointment only');
+  await capture(page,'services');
   await dashboard.getByRole('link',{name:'Availability',exact:true}).click();
   await page.waitForURL(site+'/dashboard/availability');
   const day = new Date(Date.now()+86400000);
@@ -101,6 +107,7 @@ try {
   await page.getByLabel('Preview date').fill(day.toISOString().slice(0,10));
   await click(page,'Preview times');
   await page.getByText('31 available times').waitFor();
+  await capture(page,'availability');
   await audit(page);
   console.log('Owner onboarding, service and hours passed');
   const calendar = await db.rpc('booking_calendar',{shop:slug}).single();
@@ -127,12 +134,14 @@ try {
   await mobile.getByLabel('Name',{exact:true}).fill('Local Customer');
   await mobile.getByLabel('Email').fill(email);
   await audit(mobile);
+  await capture(mobile,'times');
   const review=mobile.getByRole('button',{name:'Review booking'});
   await review.focus();
   await mobile.keyboard.press('Enter');
   const heading=mobile.getByRole('heading',{name:/Review your visit/});
   await heading.waitFor();
   assert.ok(await heading.evaluate(el=>el===document.activeElement));
+  await capture(mobile,'review');
   const summary=mobile.locator('.review');
   const text=await summary.innerText();
   for(const detail of ['Browser Studio','Consultation','30 min','America/Chicago',
@@ -154,6 +163,7 @@ try {
     throw e;
   });
   await audit(mobile);
+  await capture(mobile,'confirmed');
   const receipt = mobile.url().split('/').pop();
   await page.goto(site+'/dashboard/appointments');
   await page.locator('article').filter({hasText:receipt}).getByText(/Local Customer/).waitFor();
@@ -185,6 +195,7 @@ try {
   await mobile.getByText(/Position 1/).waitFor();
   await mobile.getByText('First in line').waitFor();
   await capture(mobile,'waiting');
+  await capture(page,'queue');
   await mobile.reload();
   await mobile.getByText(/Position 1/).waitFor();
   // A healthy subscription should show this arrival before the 15-second fallback.
@@ -263,6 +274,7 @@ try {
   await mobile.getByRole('link',{name:'My visits'}).first().click();
   await mobile.locator('a.visit').first().waitFor();
   await audit(mobile);
+  await capture(mobile,'account');
   await mobile.locator('a.visit').first().click();
   await mobile.getByText('Reschedule appointment').click();
   await mobile.getByLabel('New date').fill(dateText);
