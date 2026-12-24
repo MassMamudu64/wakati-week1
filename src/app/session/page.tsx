@@ -12,7 +12,7 @@ export default async function SessionHelp({searchParams}: {searchParams: Promise
   const logoutFailed = error === 'logout' || error === 'reset-logout';
   if (!logoutFailed && !user) redirect('/login');
 
-  return <main className="container narrow card">
+  return <main id="main" tabIndex={-1} className="container narrow card">
     <h1>Account help</h1>
     {logoutFailed ? <p role="alert">
       {error === 'reset-logout' && 'Your password was changed. '}

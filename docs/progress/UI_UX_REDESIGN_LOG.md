@@ -1,0 +1,6 @@
+# Wakati redesign · developer walkthroughs
+
+Branch agents/wakati-brand-v2 from c6cbb98. Wakati guidelines v2.0, December 2026 review edition. Each numbered pass uses a production-mode local Next server, fresh synthetic fixtures in a separate Supabase project, Edge, Mailpit and four-width captures. “Full run” below means typecheck, ESLint, production build, security, customers, availability, browser (including early holiday selection, keyboard focus, axe and queue reconnect) and recovery. No hosted traffic. See [comparisons](../design/BEFORE_AFTER.md) and [accessibility](../design/ACCESSIBILITY_REPORT.md).
+
+## 1 · Shared foundations · pp. 4–9
+Start with src/app/layout.tsx, brand.tsx, tokens.css, globals.css and customer.css. Stored profile still chooses the account destination. The new shared header and skip link reach the same guarded screens. Native labels, buttons, Submit, status patterns and local variable fonts replace competing type, color and target rules. See [system](../design/DESIGN_SYSTEM.md). The full run and 17 contrast pairs passed. Compared mobile register, tablet overview and wide services. Header wrapping and overview layout are addressed in 2 and 5. The CSS build warned about mixed support for flex start alignment on the pilot shop card, removed in 2.

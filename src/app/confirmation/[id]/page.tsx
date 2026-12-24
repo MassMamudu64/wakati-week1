@@ -14,13 +14,13 @@ export default async function Confirmation({params,searchParams}:{
   const db=await createClient();
   const {data,error:readError}=await db.rpc('wait_status',{receipt:id});
   const checkedAt=Date.now();
-  if(readError) return <main className="container narrow">
+  if(readError) return <main id="main" tabIndex={-1} className="container narrow">
     <h1>Could not refresh your visit</h1>
     <p role="alert">Your status is unknown. Check your connection or ask staff.</p>
     <Link href={'/confirmation/'+id}>Try again</Link>
   </main>;
   const info:Visit=data?.[0];
-  if(!info) return <main className="container narrow"><h1>Appointment unavailable</h1>
+  if(!info) return <main id="main" tabIndex={-1} className="container narrow"><h1>Appointment unavailable</h1>
     <p>Sign in to the account used to book, or check your private link.</p><Link href="/account">My visits</Link></main>;
   const path='/confirmation/'+id;
   const calendar:Calendar|undefined=info.can_manage?(await db.rpc('booking_calendar',{shop:info.shop})).data?.[0]:undefined;
@@ -40,7 +40,7 @@ export default async function Confirmation({params,searchParams}:{
     const {error}=await db.rpc('change_booking',{ticket:id,destination});
     redirect(path+(error?'?error=change':'?changed=1'));
   }
-  return <main className="container customer"><div className="column">
+  return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="kicker">{info.title}</div>
     <h1>{info.status==='booked'&&status(info)==='Confirmed'?'Appointment confirmed':status(info)}</h1>
     <h2>{info.label}</h2><p>{when(info)}</p>

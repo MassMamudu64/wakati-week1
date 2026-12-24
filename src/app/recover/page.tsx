@@ -40,7 +40,7 @@ function recoveryError(code:string) {
 }
 export default async function Recover({searchParams}:{searchParams:Promise<{sent?:string;reset?:string;error?:string}>}) {
   const q=await searchParams;
-  return <main className="container narrow card"><h1>Reset password</h1>
+  return <main id="main" tabIndex={-1} className="container narrow card"><h1>Reset password</h1>
     {q.sent?<p role="status">If your account exists, open the link in your email on this device.</p>:
     <form action={q.reset?reset:requestLink}>
       {q.error&&<p role="alert">{recoveryError(q.error)}</p>}

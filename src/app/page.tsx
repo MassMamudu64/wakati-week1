@@ -10,7 +10,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{q?:stri
   const {data,error}=await db.rpc('discover',{term,page_index:page});
   const shops:Shop[]=data??[];
   const url=(n:number)=>'/?q='+encodeURIComponent(term)+'&p='+n+'#discover';
-  return <main className="container customer">
+  return <main id="main" tabIndex={-1} className="container customer">
     <section className="hero">
       <div><div className="kicker">Appointments · Live queue</div>
         <h1>Bookings Made Easy,<br/><em>Waiting Made Clear.</em></h1>
@@ -21,15 +21,15 @@ export default async function Home({searchParams}:{searchParams:Promise<{q?:stri
         </form>
       </div>
       <svg aria-hidden="true" viewBox="0 0 300 250" width="300">
-        <circle cx="145" cy="124" r="116" fill="#c5ece0"/>
-        <g transform="rotate(-9 145 120)" stroke="#104545" strokeWidth="4">
-          <rect x="50" y="44" width="191" height="162" rx="19" fill="#104545"/>
-          <rect x="45" y="36" width="191" height="162" rx="19" fill="white"/>
+        <circle cx="145" cy="124" r="116" fill="var(--accent)"/>
+        <g transform="rotate(-9 145 120)" stroke="var(--ink)" strokeWidth="4">
+          <rect x="50" y="44" width="191" height="162" rx="19" fill="var(--ink)"/>
+          <rect x="45" y="36" width="191" height="162" rx="19" fill="var(--surface)"/>
           <path d="M45 79h191M90 24v27m100-27v27" strokeLinecap="round"/>
-          {Array.from({length:12},(_,i)=><rect key={i} x={68+i%4*39} y={94+Math.floor(i/4)*31} width="21" height="18" rx="5" stroke="none" fill={i===5?'#f49a66':'#b6dfd7'}/>)}
+          {Array.from({length:12},(_,i)=><rect key={i} x={68+i%4*39} y={94+Math.floor(i/4)*31} width="21" height="18" rx="5" stroke="none" fill={i===5?'var(--time)':'var(--accent)'}/>)}
         </g>
-        <circle cx="223" cy="174" r="51" fill="#ffe39f" stroke="#104545" strokeWidth="4"/>
-        <path d="M223 144v31l21 12" fill="none" stroke="#104545" strokeWidth="7" strokeLinecap="round"/>
+        <circle cx="223" cy="174" r="51" fill="var(--time)" stroke="var(--ink)" strokeWidth="4"/>
+        <path d="M223 144v31l21 12" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round"/>
       </svg>
     </section>
     <section id="discover"><h2>{term?'Results for “'+term+'”':'Explore businesses'}</h2>

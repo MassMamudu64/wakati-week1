@@ -3,7 +3,7 @@ import {signIn,signUp} from './actions';
 export type AccessQuery={customer?:string;error?:string;notice?:string};
 export default function Access({query,signup=false}:{query:AccessQuery;signup?:boolean}) {
   const customer=query.customer==='1';
-  return <main className="container narrow"><section className="card">
+  return <main id="main" tabIndex={-1} className="container narrow"><section className="card">
     <div className="eyebrow">{customer?'Personal bookings':'Business owners'}</div>
     <h1>{signup?'Create your account':'Sign in'}</h1>
     {query.error&&<p role="alert" className="warning">{query.error}</p>}

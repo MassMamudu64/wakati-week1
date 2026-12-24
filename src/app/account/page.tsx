@@ -40,7 +40,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{erro
   const next=rows.filter(r=>r.details.status==='booked'&&Date.parse(r.details.ends)>=Date.now());
   const past=rows.filter(r=>!queue.includes(r)&&!next.includes(r)).reverse();
   const q=await searchParams;
-  return <main className="container customer"><div className="column">
+  return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="row"><h1>My visits</h1><Link href="/#discover" className="button">Book a visit</Link></div>
     {q.error&&<p role="alert">Could not save your name.</p>}{q.saved&&<p role="status">Profile saved.</p>}
     <details><summary>Profile · {profile.display_name||user.email}</summary>

@@ -27,7 +27,7 @@ export default async function Services({searchParams}:{searchParams:Promise<{err
       <section className="card">
         <h2>Your services ({services?.length??0})</h2>
         {services?.length===0&&<p>No services yet. Create your first service.</p>}
-        {services?.map(s=><article className="service" key={s.id} style={{borderTop:'1px solid #dae7e7',padding:'12px 0'}}>
+        {services?.map(s=><article className="service" key={s.id}>
           <SaveForm action={updateService} submit="Save changes" successPath="/dashboard/services?notice=Service%20updated">
             <input type="hidden" name="id" value={s.id}/>
             <label className="field">Name<input name="name" defaultValue={s.name} required minLength={2} maxLength={100}/></label>
