@@ -10,7 +10,8 @@ export default async function Booking({params,searchParams}:{
   params:Promise<{slug:string}>;searchParams:Promise<{item?:string;day?:string;error?:string}>;
 }) {
   const {slug}=await params;
-  const {item,day,error}=await searchParams;
+  const {item,day:requested,error}=await searchParams;
+  const day = z.iso.date().safeParse(requested).data;
   const db=await createClient();
   const menu=await db.rpc('catalog',{shop:slug});
   const list:Service[]=menu.data??[];

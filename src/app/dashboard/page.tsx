@@ -70,7 +70,7 @@ export default async function Dashboard() {
           <h2>{failed ? 'Check availability' : 'Finish setup'}</h2>
           <p>Activate a service and save weekly hours to appear in search.</p>
         </> : <>
-          <h2>{openings?.error ? 'Unavailable' : (openings?.data?.length??0)+' start times'}</h2>
+          <h2>{openings?.error ? 'Unavailable' : openings?.data ? openings.data.length+' start times' : 'Unavailable'}</h2>
           <p>{service.label} · {service.minutes} min</p>
           {schedule.closures.includes(schedule.today) && <p className="warning">Closed by date exception.</p>}
         </>}

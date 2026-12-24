@@ -1,5 +1,4 @@
-.customer .ticket h2, .customer .visitDetails h2 { margin: 0 0 var(--s3); }
-.visitDetails p { margin: 0; }
+.customer .ticket h2 { margin: 0 0 var(--s3); }
 .waitMetrics {
   background: var(--panel); color: var(--on-panel); padding: var(--s6);
   display: grid; gap: var(--s4); border-radius: var(--radius-md);

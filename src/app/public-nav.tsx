@@ -9,7 +9,9 @@ export default function PublicNav() {
   const toggle = useRef<HTMLButtonElement>(null);
   const path = usePathname();
   useEffect(() => setOpen(false), [path]);
-  return <nav className="navlinks publicNav" aria-label="Main" onKeyDown={event => {
+  return <nav className="navlinks publicNav" aria-label="Main" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }} onKeyDown={event => {
     if (event.key === 'Escape' && open) {
       setOpen(false);
       toggle.current?.focus();
