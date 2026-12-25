@@ -17,6 +17,6 @@ Source reviewed in full · Wakati_Brand_Guidelines_v2.pdf, 16 pages, version 2.0
 
 ## Asset and release decisions
 
-Fontsource variable Inter and Manrope 5.3.2 are installed from the lockfile. Their package LICENSE files identify SIL OFL 1.1. CSS and required subsets are served locally, with no runtime font host. No font binaries in Git. Preserve attribution and license files with distributions.
+Fontsource variable Inter and Manrope 5.3.2 are installed from the lockfile. Their package LICENSE files identify SIL OFL 1.1. CSS and required subsets are served locally, with no runtime font host. No font binaries in Git. Attribution and license files are distributed in public/brand/licenses.
 
 The kit describes the vector mark as a proposed interpretation. Brand owner approval is still needed for the mark, small-size legibility, naming, copy and tokens. Obtain trademark and distinctiveness review before release. Product review must validate publication language, estimated-wait comprehension and owner tasks with real operators. The [Minnesota research](../market/MINNESOTA_MARKET_RESEARCH.md) motivates phone-first independent service workflows without establishing demand. Preserve the independent [release hold](../progress/RELEASE_READINESS.md).

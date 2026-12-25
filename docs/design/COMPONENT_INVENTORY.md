@@ -1,0 +1,18 @@
+# Component inventory · Wakati v2.0
+
+Implementation map relative to src/app. Keep server reads and authorization with the route, client state with the interaction, and scheduling constraints in PostgreSQL. The [audit](WAKATI_UI_AUDIT.md) maps every surface and the [request lifecycle](../architecture/REQUEST_LIFECYCLE.md) describes the trust boundaries.
+
+| Pattern and PDF | Entry points | Workflow and reuse |
+|---|---|---|
+| Identity, pp. 4–9 | layout.tsx, brand.tsx, public-nav.tsx, tokens.css, globals.css | Verified role selects accountPath. Signed-out navigation supports keyboard disclosure. Brand renders the supplied lockup. Skip link targets main. |
+| Fields and actions, p. 9 | submit.tsx, save-form.tsx, globals.css | Submit uses form status for ordinary server actions. SaveForm keeps the existing post-commit navigation for service and hours mutations and reuses it for owner and customer appointment changes and check-in. Native inputs supply constraints and autofill. |
+| Discovery, p. 10 | page.tsx, calendar-art.tsx, home.css | Hero → GET term → discover → Directory. Calendar is decorative. BookingHelp explains private links, guest restrictions and owner setup. |
+| Booking, p. 11 | book/[slug]/{page,form,summary,progress}.tsx, booking.css, ../lib/calendar.ts | Booking reads catalog/calendar/slots. BookingForm keeps the date and service, Summary and Review use shared SelectionDetails and time helpers. Progress step 4 appears only on an authorized confirmed receipt. |
+| Receipt, pp. 11–12 | confirmation/[id]/page.tsx, visit.ts, account/page.tsx | wait_status and my_visits control visible fields. check_in and change_booking decide eligibility at write time. The profile editor uses only the current authenticated customer. |
+| Live progress, p. 12 | confirmation/[id]/{queue-status,freshness}.tsx, ticket.css, live.tsx | QueueStatus uses the ticket snapshot, WaitingMetrics separates place and workload. Freshness labels the last authorized read and reports interruptions. Live handles invalidation, reconnect and 15-second fallback. |
+| Workspace, p. 13 | dashboard/{layout,tasks,page}.tsx, workspace.css | requireUser then requireBusiness. Tasks marks active navigation. Owner-filtered appointments, queue counts, catalog and calendar feed the overview. One named service provides the opening count. |
+| Owner appointments, p. 13 | dashboard/appointments/{page,reschedule}.tsx | Authorized future bookings → current owner and appointment lookup → slots with moving ID → exact offset instant → change_booking. IDs stay in submission data. |
+| Owner line, p. 13 | dashboard/queue/{page,tickets}.tsx, rows.ts | readQueue uses RLS for initial and browser reads. The callback discards late results. Calls, completion and explicit removal use advance_queue. |
+| Publishing, p. 13 | dashboard/services/page.tsx, dashboard/availability/{page,editor}.tsx, actions.ts | Services and week editor reuse SaveForm. Closure list and booking rules use save_availability. Preview reads saved settings through the same slots RPC as booking. |
+| Access, pp. 3, 9, 15 | access.tsx, access.css, onboarding, login, register, session, recover, auth/confirm/route.ts | Intent selects signup metadata. Verified profile drives continuation. Password reset preserves the neutral response for unknown email and checks sign-out. Onboarding uses existing schema and owner checks. |
+| Messaging, p. 15 | ../../scripts/mail.mjs, ../../scripts/message.mjs, ../../supabase/templates/confirmation.html | Outbox lookup supplies actual appointment, business and zone. HTML and text share event data. Confirmation and recovery credentials remain with Auth. |

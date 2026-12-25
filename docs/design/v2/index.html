@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wakati · Screen review</title>
+<link rel="stylesheet" href="../../../src/app/tokens.css">
+<style>
+* { box-sizing:border-box }
+body { background:var(--canvas); color:var(--ink); margin:0; font:var(--text) }
+header,main { padding:var(--s6) }
+header { display:flex;align-items:center;flex-wrap:wrap;gap:var(--s6);background:var(--surface);border-bottom:1px solid var(--border) }
+h1,h2,p { margin:0 }
+h1 { font:var(--h3) }
+h2 { font:var(--small);font-weight:700;margin-bottom:var(--s2) }
+select { font:inherit;min-height:44px;max-width:100%;border-radius:var(--radius-sm);background:white;color:var(--ink);padding:var(--s2) }
+label { display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) }
+:focus-visible { outline:3px solid var(--focus);outline-offset:3px }
+p { color:var(--muted);margin-bottom:var(--s4) }
+#screens { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s6) }
+figure { margin:0;text-align:center }
+img { max-width:100%;height:auto;border:1px solid var(--border);box-shadow:var(--shadow) }
+</style>
+</head>
+<body>
+<header>
+<img src="../../../public/brand/primary-light.svg" alt="Wakati" width="152" style="border:0;box-shadow:none">
+<h1>Screen review</h1>
+<label>Screen <select id="screen"><option value="discover" >Home and search</option>
+<option value="booking" >Service and date</option>
+<option value="times" >Times and details</option>
+<option value="review" >Booking review</option>
+<option value="confirmed" >Confirmation</option>
+<option value="waiting" >Queue status</option>
+<option value="account" >My visits</option>
+<option value="overview" >Owner overview</option>
+<option value="services" >Services</option>
+<option value="availability" >Availability</option>
+<option value="queue" >Owner queue</option>
+<option value="register" >Owner signup</option>
+<option value="onboarding" >Business setup</option>
+<option value="confirmation-email" >Appointment email</option>
+<option value="welcome-email" >Verification email</option>
+<option value="appointments">Owner appointments</option>
+<option value="personal">Customer signup</option>
+<option value="login">Owner login</option>
+<option value="recovery">Password reset</option>
+<option value="missing">Missing page</option>
+<option value="unavailable">Unpublished business</option></select></label>
+<label>Width <select id="width"><option>375</option><option>768</option><option>1024</option><option selected>1440</option></select> px</label>
+</header>
+<main>
+<p>Local fixtures only. Open an image at full resolution to inspect details. Solid blocks hide test contact fields.</p>
+<div id="screens" aria-live="polite">
+<figure><h2>Before · c6cbb98</h2><a><img alt="Before"></a></figure>
+<figure><h2>Wakati v2 · review</h2><a><img alt="After"></a></figure>
+</div>
+</main>
+<script>
+const screenSelect = document.getElementById('screen');
+const widthSelect = document.getElementById('width');
+function display() {
+  const option = screenSelect.selectedOptions[0];
+  document.querySelectorAll('figure').forEach((figure,index) => {
+    const link = figure.querySelector('a');
+    const image = link.querySelector('img');
+    const side = index ? 'after' : 'before';
+    link.href = side+'/'+option.value+'-'+widthSelect.value+'.png';
+    image.src = link.href;
+    image.alt = option.text+' '+side+' at '+widthSelect.value+' pixels';
+  });
+}
+document.addEventListener('change',display);
+display();
+</script>
+</body>
+</html>
