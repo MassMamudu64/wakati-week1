@@ -21,6 +21,11 @@ export function nextOpen(calendar:Calendar,after:string) {
   }
   return '';
 }
+// Calendar days are business-local. Format as an inert civil date, even in a different browser zone.
+export function formatDay(day: string) {
+  return new Date(day+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',dateStyle:'full'});
+}
+
 export function formatTime(slot:string,zone:string) {
   return new Date(slot).toLocaleTimeString('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit',timeZoneName:'shortOffset'});
 }

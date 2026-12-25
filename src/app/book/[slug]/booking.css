@@ -1,0 +1,42 @@
+.booking { max-width: 1120px; }
+.booking h1 { margin-top: var(--s2); }
+.booking .form, .booking .summary { margin-top: 0; }
+.booking .summary h2 { font: var(--caption); margin: 0 0 var(--s4); }
+.bookingLayout { display: grid; gap: var(--s6); align-items: start; }
+.bookingLayout > div { min-width: 0; display: grid; gap: var(--s4); }
+.bookingLayout details { margin: 0; }
+.bookingLayout legend { font: var(--h3); letter-spacing: -.03em; margin-bottom: var(--s3); }
+.bookingLayout label { font-size: 1rem; }
+.bookingLayout .times label { font: var(--small); font-weight: 600; }
+.bookingLayout .row { margin: 0; }
+.bookingLayout .row h2 { margin: 0; font: var(--h3); }
+.bookingLayout .details { display: grid; gap: var(--s4); }
+.booking .review h2 { margin-top: 0; }
+.summary time { display: grid; background: var(--canvas); border-radius: var(--radius-md); padding: var(--s4); font: var(--small); }
+.summary strong { font-size: 1rem; line-height: 1.5; }
+.summary p:last-child { font: var(--small); margin-bottom: 0; }
+.progress {
+  display: flex; justify-content: space-between; gap: var(--s1); margin: var(--s6) 0;
+  list-style: none; padding: 0; counter-reset: step; color: var(--muted); font: var(--small);
+}
+.progress li { display: flex; gap: var(--s2); align-items: center; }
+.progress span {
+  flex: none; width: 28px; height: 28px; display: grid; place-items: center;
+  border-radius: var(--pill); background: var(--accent); color: var(--ink); font-weight: 700;
+}
+.progress [aria-current] { color: var(--action); font-weight: 700; }
+.progress [aria-current] span { background: var(--action); color: var(--on-action); }
+.progress [aria-current] ~ li span { background: var(--surface); border: 1px solid var(--input-edge); }
+@media (min-width: 768px) {
+  .bookingLayout { grid-template-columns: minmax(0,1.7fr) minmax(264px,1fr); }
+  .bookingLayout:has(.review) { grid-template-columns: 1fr; max-width: 680px; margin: auto; }
+  .summary { position: sticky; top: var(--s6); }
+  .progress li:not(:last-child) { flex: 1; }
+  .progress li:not(:last-child)::after { content: ""; height: 1px; flex: 1; background: var(--border); }
+  .summaryLink { display: none; }
+}
+@media (max-width: 767px) {
+  .progress li { flex: 1; flex-direction: column; text-align: center; font-size: .75rem; }
+  .bookingLayout legend { font-size: 1.25rem; }
+  .bookingLayout .times { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
+import {appointmentMessage} from './message.mjs';
 
 export async function deliver(db,origin,send) {
   const {data,error} = await db.rpc('claim_notification');
@@ -7,16 +8,11 @@ export async function deliver(db,origin,send) {
   const job = data[0];
   if(!job) return false;
   const {data:booking,error:lookup} = await db.from('appointments')
-    .select('email,starts,cancelled').eq('id',job.appointment).single();
+    .select('email,starts,cancelled,businesses(name,timezone),services(name)').eq('id',job.appointment).single();
   if(lookup) throw new Error('Booking lookup failed');
   if(booking.starts===job.starts && booking.cancelled===(job.kind==='cancelled')) {
-    const titles={
-      'queue-waiting':'Checked in',
-      'queue-serving':'Your turn — please see the team',
-      'queue-done':'Visit completed',
-      'queue-cancelled':'Queue ticket cancelled'
-    };
-    const title=titles[job.kind]||'Appointment '+job.kind;
+    // Rendering can fail safely before the handoff fence. Do not mark unsent mail as dispatched.
+    const message = appointmentMessage(job, booking, origin);
     // Only one worker may hand a given event to SMTP, even after a lease timeout.
     const claim=await db.from('notifications').update({dispatch_started:new Date().toISOString()})
       .eq('id',job.id).eq('attempts',job.attempts).is('dispatch_started',null).select('id').maybeSingle();
@@ -24,10 +20,9 @@ export async function deliver(db,origin,send) {
     if(!claim.data) return true;
     try {
       await send({
-      messageId:'<'+job.id+'@'+new URL(origin).hostname+'>',
-      to:booking.email,subject:'Wakati · '+title,
-      text:title+' · '+new Date(job.starts).toUTCString()+
-        '\nPrivate appointment link: '+origin+'/confirmation/'+job.appointment
+        ...message,
+        messageId:'<'+job.id+'@'+new URL(origin).hostname+'>',
+        to:booking.email,
       });
     } catch(error) {
       // A negative SMTP response is definitive. Ambiguous disconnects need review.

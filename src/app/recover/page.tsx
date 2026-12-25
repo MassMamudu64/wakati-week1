@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import Submit from '../submit';
 import {createClient} from '@/lib/supabase/server';
 import {redirect} from 'next/navigation';
 import {endSession, readProfile} from '@/lib/auth';
@@ -40,12 +42,17 @@ function recoveryError(code:string) {
 }
 export default async function Recover({searchParams}:{searchParams:Promise<{sent?:string;reset?:string;error?:string}>}) {
   const q=await searchParams;
-  return <main className="container narrow card"><h1>Reset password</h1>
+  return <main id="main" tabIndex={-1} className="container narrow"><section className="card">
+    <div className="eyebrow">Account access</div>
+    <h1>{q.reset?'Choose a password':'Reset password'}</h1>
     {q.sent?<p role="status">If your account exists, open the link in your email on this device.</p>:
-    <form action={q.reset?reset:requestLink}>
+    <form className="form" action={q.reset?reset:requestLink}>
+      <p>{q.reset?'Use at least 12 characters.':'Enter your account email and open the link on this device.'}</p>
       {q.error&&<p role="alert">{recoveryError(q.error)}</p>}
       {q.reset?<label>New password<input name="password" type="password" minLength={12} required autoComplete="new-password"/></label>:
-      <label>Email<input name="email" type="email" required/></label>}
-      <button>{q.reset?'Set password':'Send reset link'}</button>
-    </form>}</main>;
+      <label>Email<input name="email" type="email" autoComplete="email" required/></label>}
+      <Submit busy={q.reset?'Updating…':'Requesting link…'}>{q.reset?'Set password':'Send reset link'}</Submit>
+    </form>}
+    <div className="row"><Link href="/login?customer=1">Customer sign in</Link><Link href="/login">Business sign in</Link></div>
+  </section></main>;
 }

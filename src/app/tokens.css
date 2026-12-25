@@ -1,0 +1,72 @@
+:root {
+  --wakati-deep-teal: #0F3F3F;
+  --wakati-signature-teal: #006768;
+  --wakati-mint: #C6ECE2;
+  --wakati-mist: #F5F8F7;
+  --wakati-time-gold: #FFE4A0;
+  --wakati-slate: #64748B;
+  --wakati-muted-text: #476363;
+
+  --canvas: var(--wakati-mist);
+  --surface: #FFFFFF;
+  --ink: var(--wakati-deep-teal);
+  --muted: var(--wakati-muted-text);
+  --secondary-on-white: var(--wakati-slate);
+  --panel: var(--wakati-deep-teal);
+  --on-panel: var(--wakati-mist);
+  --accent: var(--wakati-mint);
+  --time: var(--wakati-time-gold);
+  --action: var(--wakati-signature-teal);
+  --hover: #005455;
+  --on-action: var(--surface);
+  --focus: var(--wakati-signature-teal);
+  --border: #D9E5E2;
+  --input-edge: var(--wakati-slate);
+  --success: #146C43;
+  --success-bg: #E5F6EC;
+  --warning: #8A4B08;
+  --warning-bg: #FFF2D5;
+  --danger: #B42318;
+  --danger-bg: #FEECEB;
+  --selected: color-mix(in srgb, var(--accent) 50%, var(--surface));
+  --shadow: 0 4px 16px rgb(15 63 63 / 5%);
+
+  --body: "Inter Variable", Inter, system-ui, sans-serif;
+  --heading: "Manrope Variable", Manrope, var(--body);
+  --display: 700 clamp(2rem, 5vw, 3.5rem)/1.1072 var(--heading);
+  --h1: 700 clamp(2rem, 4vw, 2.5rem)/1.2 var(--heading);
+  --h2: 700 clamp(1.5rem, 3vw, 2rem)/1.25 var(--heading);
+  --h3: 700 1.5rem/1.3334 var(--heading);
+  --text: 400 1rem/1.5 var(--body);
+  --small: 400 .875rem/1.4286 var(--body);
+  --caption: 700 .75rem/1.3334 var(--body);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --s16: 64px;
+  --s24: 96px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius: 20px;
+  --pill: 999px;
+  --target: 44px;
+  --quick: 150ms ease-out;
+  --ease: 220ms ease-out;
+  --gutter: var(--s4);
+  --inset: var(--s4);
+  --content: 1168px;
+}
+@media (min-width: 768px) {
+  :root { --gutter: var(--s8); --inset: var(--s6); }
+}
+@media (min-width: 1024px) {
+  :root { --gutter: var(--s12); }
+}
+@media (min-width: 1440px) {
+  :root { --gutter: var(--s16); }
+}

@@ -2,6 +2,7 @@
 
 import {createBrowserClient} from '@supabase/ssr';
 import {useCallback, useEffect, useRef, useState} from 'react';
+import Submit from '@/app/submit';
 import Live from '@/app/live';
 import {readQueue, type QueueRows} from './rows';
 
@@ -29,13 +30,26 @@ export default function Tickets({business, initial, advance}: Props) {
   return <>
     <Live business={business} onQueueChange={refresh}/>
     {rows === null ? <p role="alert">Cannot load queue. <button onClick={refresh}>Retry</button></p> :
-      !rows.length ? <p role="status">No customers waiting.</p> :
-      rows.map((row,index) => <form key={row.number} action={advance}>
-        <h2>#{row.number} · {row.customer} · {row.state}</h2>
-        <input type="hidden" name="ticket" value={row.number}/>
-        {row.state === 'serving' ? <button name="target" value="done">Complete</button> :
-          !serving && index === 0 && <button name="target" value="serving">Call next</button>}
-        <button name="target" value="cancelled">Cancel ticket</button>
-      </form>)}
+      !rows.length ? <p className="card" role="status">No customers waiting.</p> :
+      rows.map((row,index) => <section className="card queueRow" key={row.number}>
+        <div>
+          <div className="eyebrow">{row.state==='serving' ? 'In service' : 'Waiting'} · Ticket #{row.number}</div>
+          <h2>{row.customer}</h2>
+        </div>
+        {(row.state==='serving' || (!serving && index===0)) && <form className="form" action={advance}>
+          <input type="hidden" name="ticket" value={row.number}/>
+          <input type="hidden" name="target" value={row.state==='serving' ? 'done' : 'serving'}/>
+          <Submit>{row.state==='serving' ? 'Complete' : 'Call next'}</Submit>
+        </form>}
+        <details>
+          <summary>Cancel ticket</summary>
+          <form className="form" action={advance}>
+            <input type="hidden" name="ticket" value={row.number}/>
+            <input type="hidden" name="target" value="cancelled"/>
+            <p>Remove {row.customer} from the queue? This ticket cannot be restored.</p>
+            <Submit className="danger">Confirm removal</Submit>
+          </form>
+        </details>
+      </section>)}
   </>;
 }

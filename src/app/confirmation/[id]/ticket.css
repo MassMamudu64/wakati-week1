@@ -1,0 +1,17 @@
+.customer .ticket h2 { margin: 0 0 var(--s3); }
+.waitMetrics {
+  background: var(--panel); color: var(--on-panel); padding: var(--s6);
+  display: grid; gap: var(--s4); border-radius: var(--radius-md);
+}
+.waitMetrics div { display: grid; gap: var(--s1); align-content: center; }
+.waitMetrics strong { font: var(--h2); letter-spacing: -.03em; }
+.waitMetrics span { font: var(--small); color: var(--accent); }
+.waitMetrics div:last-child {
+  border-top: 1px solid var(--accent); padding-top: var(--s4);
+}
+.waitMetrics div:last-child strong { color: var(--time); font: var(--h3); }
+.ticket .refresh { width: 100%; margin-top: var(--s4); }
+@media (min-width: 768px) {
+  .waitMetrics { grid-template-columns: 1fr 1fr; }
+  .waitMetrics div:last-child { border: none; border-left: 1px solid var(--accent); padding: 0 0 0 var(--s6); }
+}

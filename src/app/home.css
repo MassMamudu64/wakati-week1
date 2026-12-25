@@ -1,0 +1,61 @@
+.hero {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+  padding: var(--s12); border-radius: var(--radius); background: var(--panel); color: var(--on-panel);
+}
+.hero h1 { font: var(--display); letter-spacing: -.045em; text-wrap: initial; }
+.hero em, .hero .kicker { color: var(--accent); font-style: normal; }
+.hero .kicker { margin-bottom: var(--s4); }
+.hero p { color: var(--on-panel); max-width: 45ch; margin: var(--s4) 0 var(--s6); }
+.calendarArt { width: 35%; max-width: 360px; }
+.hero .search {
+  display: flex; align-items: center; background: var(--surface); color: var(--action);
+  padding: var(--s2); border-radius: var(--radius-md); gap: var(--s2);
+}
+.search svg { flex: none; margin-left: var(--s2); }
+.search input { flex: 1; width: auto; border: none; padding-inline: var(--s1); }
+.search button { flex: none; padding-inline: var(--s6); }
+.search:focus-within { outline: 3px solid var(--accent); outline-offset: 4px; }
+#discover { margin-block: var(--s8); }
+#discover h2, .shop h3, .benefits h3 { margin: 0; }
+.shops { display: grid; gap: var(--s4); grid-template-columns: repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+.shop {
+  display: grid; gap: var(--s4); grid-template-columns: auto minmax(0,1fr);
+  text-decoration: none; color: var(--ink); transition: border-color var(--ease);
+}
+.shop:hover { border-color: var(--action); }
+.shop:only-child { grid-template-columns: auto minmax(0,1fr) auto; }
+.shop .button { grid-column: 1/-1; align-self: end; }
+.shop:only-child .button { grid-column: auto; align-self: center; }
+.shop p, .benefits p, .ownerCta p { margin: var(--s1) 0 0; font-weight: 400; }
+.monogram {
+  background: var(--accent); border-radius: var(--radius-md); width: 56px; height: 56px;
+  display: grid; place-items: center; font: var(--h3);
+}
+.benefits { display: grid; grid-template-columns: repeat(3,1fr); gap: var(--s6); }
+.benefits > div { padding-top: var(--s4); border-top: 3px solid var(--accent); }
+.benefits > div:last-child { border-color: var(--time); }
+.helpBlock { margin-block: var(--s12); max-width: 64ch; }
+.ownerCta {
+  background: var(--selected); padding: var(--s8); border-radius: var(--radius);
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--s4);
+}
+.ownerCta > div:last-child { display: grid; justify-items: center; gap: var(--s1); }
+@media (max-width: 1023px) {
+  .hero { padding: var(--s8); }
+  .calendarArt { width: 31%; }
+}
+@media (max-width: 767px) {
+  .hero { padding: var(--s6) var(--s4); }
+  .hero > div { width: 100%; }
+  .hero h1 { font-size: clamp(1.5rem,7.4vw,2.5rem); }
+  .hero .kicker { font-size: .75rem; }
+  .calendarArt, .search svg { display: none; }
+  .search button { padding-inline: var(--s3); }
+  .search input { font-size: 1rem; }
+  .shop:only-child { grid-template-columns: auto minmax(0,1fr); }
+  .shop:only-child .button { grid-column: 1/-1; }
+  .benefits { grid-template-columns: 1fr; }
+  .ownerCta { padding: var(--s6); }
+  .ownerCta > div:last-child { width: 100%; justify-items: stretch; text-align: center; }
+  .ownerCta > div:last-child a { justify-content: center; }
+}

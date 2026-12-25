@@ -1,3 +1,4 @@
+import Submit from '../submit';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { accountPath, readProfile } from '@/lib/auth';
@@ -12,7 +13,7 @@ export default async function SessionHelp({searchParams}: {searchParams: Promise
   const logoutFailed = error === 'logout' || error === 'reset-logout';
   if (!logoutFailed && !user) redirect('/login');
 
-  return <main className="container narrow card">
+  return <main id="main" tabIndex={-1} className="container narrow card">
     <h1>Account help</h1>
     {logoutFailed ? <p role="alert">
       {error === 'reset-logout' && 'Your password was changed. '}
@@ -20,9 +21,9 @@ export default async function SessionHelp({searchParams}: {searchParams: Promise
     </p> : profile ?
       <p><Link href={accountPath(profile)}>Continue to your account</Link></p> :
       <p role="alert">We couldn’t load your profile. <a href="/session">Try again</a></p>}
-    <form action={signOut}>
+    <form className="form" action={signOut}>
       {profile?.customer_account && <input type="hidden" name="intent" value="customer"/>}
-      <button>Sign out</button>
+      <Submit busy="Signing out…">Sign out</Submit>
     </form>
   </main>;
 }

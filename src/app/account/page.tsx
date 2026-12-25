@@ -1,3 +1,4 @@
+import Submit from '../submit';
 import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {createClient} from '@/lib/supabase/server';
@@ -26,9 +27,12 @@ type Entry={id:string;details:Visit};
 function Card({entry}:{entry:Entry}) {
   const {id,details:v}=entry;
   return <Link className="card visit" href={'/confirmation/'+id}>
-    <span className="status">{status(v)}</span><h3>{v.title} · {v.label}</h3>
+    <span className="status" data-state={v.status}>{status(v)}</span><h3>{v.title} · {v.label}</h3>
     <p>{when(v)}</p>
-    {v.status==='waiting'&&<p>Position {v.place} · About {v.estimate} min</p>}
+    {v.status==='waiting' && <p>
+      {v.place != null && v.place>0 ? 'Position '+v.place : 'Position unavailable'}
+      {v.estimate != null && v.estimate>=0 && ' · Estimated wait about '+v.estimate+' min'}
+    </p>}
     <strong>{active(v)?'Track ticket':'View appointment'} →</strong>
   </Link>;
 }
@@ -40,12 +44,12 @@ export default async function Account({searchParams}:{searchParams:Promise<{erro
   const next=rows.filter(r=>r.details.status==='booked'&&Date.parse(r.details.ends)>=Date.now());
   const past=rows.filter(r=>!queue.includes(r)&&!next.includes(r)).reverse();
   const q=await searchParams;
-  return <main className="container customer"><div className="column">
+  return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="row"><h1>My visits</h1><Link href="/#discover" className="button">Book a visit</Link></div>
     {q.error&&<p role="alert">Could not save your name.</p>}{q.saved&&<p role="status">Profile saved.</p>}
     <details><summary>Profile · {profile.display_name||user.email}</summary>
-      <form action={save}><p>{user.email}</p><label>Display name<input name="name" minLength={2} maxLength={100} required defaultValue={profile.display_name||''}/></label><button>Save profile</button></form>
-      <form action={signOut}><input type="hidden" name="intent" value="customer"/><button className="secondary">Sign out</button></form>
+      <form action={save}><p>{user.email}</p><label>Display name<input name="name" minLength={2} maxLength={100} required defaultValue={profile.display_name||''}/></label><Submit>Save profile</Submit></form>
+      <form action={signOut}><input type="hidden" name="intent" value="customer"/><Submit className="secondary" busy="Signing out…">Sign out</Submit></form>
     </details>
     {error?<p role="alert">Could not load visits. Please refresh.</p>:<>
       {queue.length>0&&<h2>Live tickets</h2>}
@@ -54,7 +58,7 @@ export default async function Account({searchParams}:{searchParams:Promise<{erro
       {next.length?<Card entry={next[0]}/>:<p className="card">No upcoming appointments. <Link href="/">Find a service</Link></p>}
       {next.length>1&&<h2>Upcoming</h2>}{next.slice(1).map(r=><Card key={r.id} entry={r}/>)}
       <h2>History</h2>{past.length?past.map(r=><Card key={r.id} entry={r}/>):<p>No past visits yet.</p>}
-      <p>Booking and queue updates go to {user.email}. Guest bookings stay on their private links.</p>
+      <p>Open a visit to see its latest status. Guest bookings stay on their private links.</p>
     </>}
   </div></main>;
 }
