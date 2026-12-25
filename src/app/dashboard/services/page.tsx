@@ -1,7 +1,7 @@
 import { createService, toggleService, updateService } from '@/app/actions';
 import { requireBusiness } from '@/lib/auth';
 import Submit from '@/app/submit';
-import SaveForm from '../save-form';
+import SaveForm from '@/app/save-form';
 
 export default async function Services({searchParams}:{searchParams:Promise<{error?:string;notice?:string}>}) {
   const {supabase,business}=await requireBusiness();

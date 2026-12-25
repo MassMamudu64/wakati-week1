@@ -1,19 +1,21 @@
 import {requireBusiness} from '@/lib/auth';
 import {formatTime} from '@/lib/calendar';
-import {redirect} from 'next/navigation';
+import {revalidatePath} from 'next/cache';
 import Link from 'next/link';
-import Submit from '@/app/submit';
+import SaveForm from '@/app/save-form';
 import Reschedule, {type Options} from './reschedule';
 
 const path = '/dashboard/appointments';
 
-async function change(form: FormData) {
+async function change(_previous: unknown, form: FormData) {
   'use server';
   const {supabase} = await requireBusiness();
   const {error} = await supabase.rpc('change_booking',{
     ticket:form.get('ticket'), destination:form.get('cancel') ? null : form.get('destination') || 'invalid'
   });
-  redirect(error ? path+'?error=1' : path+'?saved=1');
+  if (error) return {ok:false, message:'Unable to save. Check the visit status and choose an available future time.'};
+  revalidatePath(path);
+  return {ok:true, message:'Appointment updated.'};
 }
 
 async function loadTimes(_previous: Options | null, form: FormData): Promise<Options> {
@@ -43,7 +45,8 @@ export default async function Appointments({searchParams}: {searchParams: Promis
     <h1>Appointments</h1>
     <Link href="/dashboard/availability">Manage hours and closures →</Link>
     {error && <p role="alert">Unable to save. Check the visit status and choose an available future time.</p>}
-    {saved && <p className="success" role="status">Appointment updated.</p>}
+    {saved==='1' && <p className="success" role="status">Appointment updated.</p>}
+    {saved==='cancelled' && <p className="success" role="status">Appointment cancelled.</p>}
     {bookings.error ? <p role="alert">Cannot load appointments.</p>
       : !bookings.data.length ? <p className="card">No upcoming appointments. Check your services and hours before sharing your booking page.</p>
       : <table className="bookings">
@@ -63,11 +66,11 @@ export default async function Appointments({searchParams}: {searchParams: Promis
               <Reschedule id={visit.id} zone={zone} load={loadTimes} change={change}/>
               <details>
                 <summary>Cancel appointment</summary>
-                <form className="form" action={change}>
+                <SaveForm action={change} destructive submit="Confirm cancellation" successPath={path+'?saved=cancelled'}>
+                  <input type="hidden" name="cancel" value="yes"/>
                   <input type="hidden" name="ticket" value={visit.id}/>
                   <p>Release this time for {visit.customer}? This cannot be undone.</p>
-                  <Submit className="danger" name="cancel" value="yes">Confirm cancellation</Submit>
-                </form>
+                </SaveForm>
               </details>
             </>}</td>
           </tr>;

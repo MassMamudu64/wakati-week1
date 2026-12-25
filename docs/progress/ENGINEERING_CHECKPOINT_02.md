@@ -33,7 +33,7 @@ Read [profile resolver](../../src/lib/auth.ts) → [actions](../../src/app/actio
 
 ### 4. Additional confirmed owner-save regression · f71c2b2
 
-Read [service actions](../../src/app/actions.ts) → [save form](../../src/app/dashboard/save-form.tsx) → [services](../../src/app/dashboard/services/page.tsx) and [availability](../../src/app/dashboard/availability/page.tsx) → [editor](../../src/app/dashboard/availability/editor.tsx).
+Read [service actions](../../src/app/actions.ts) → [save form](../../src/app/save-form.tsx) → [services](../../src/app/dashboard/services/page.tsx) and [availability](../../src/app/dashboard/availability/page.tsx) → [editor](../../src/app/dashboard/availability/editor.tsx).
 
 Two production-build runs timed out on Active. A diagnostic availability save returned 303 and persisted one holiday, 21 days and one interval without rendering confirmation. In six repeated service creations, six writes succeeded but only two screens confirmed within four seconds. Using dashboard links alone still failed three times (two service, one availability); removing revalidation also failed and was reverted. Inline action state alone still stalled: a five-submit probe received success in all five 200 responses but left Saving visible twice. These were client transition failures, not failed writes. An [upstream discussion](https://github.com/vercel/next.js/issues/97990) describes similar symptoms; a particular framework defect is **not** proven.
 

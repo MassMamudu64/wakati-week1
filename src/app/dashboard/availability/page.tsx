@@ -2,7 +2,7 @@ import {requireBusiness} from '@/lib/auth';
 import {closedReason,nextOpen,formatTime,type Calendar} from '@/lib/calendar';
 import Link from 'next/link';
 import {revalidatePath} from 'next/cache';
-import SaveForm from '../save-form';
+import SaveForm from '@/app/save-form';
 import Editor from './editor';
 
 const path='/dashboard/availability';

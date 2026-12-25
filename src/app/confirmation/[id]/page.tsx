@@ -1,5 +1,5 @@
 import {closedReason,formatTime,type Calendar} from '@/lib/calendar';
-import Submit from '@/app/submit';
+import SaveForm from '@/app/save-form';
 import Progress from '@/app/book/[slug]/progress';
 import '@/app/book/[slug]/booking.css';
 import QueueStatus from './queue-status';
@@ -33,15 +33,19 @@ export default async function Confirmation({params,searchParams}:{
     'use server';
     const db=await createClient();
     const {error}=await db.rpc('check_in',{receipt:id});
-    redirect(path+(error?'?error=arrival':''));
+    return error
+      ? {ok:false, message:'Check-in unavailable. Check your arrival time or ask staff.'}
+      : {ok:true, message:'You’re checked in.'};
   }
-  async function change(form:FormData) {
+  async function change(_previous:unknown, form:FormData) {
     'use server';
     const db=await createClient();
     if(!(await db.auth.getUser()).data.user) redirect('/login?customer=1');
     const destination=form.get('action')==='cancel'?null:form.get('slot')||'invalid';
     const {error}=await db.rpc('change_booking',{ticket:id,destination});
-    redirect(path+(error?'?error=change':'?changed=1'));
+    return error
+      ? {ok:false, message:'Unable to change this visit. Check the appointment or choose another time.'}
+      : {ok:true, message:'Appointment updated.'};
   }
   return <main id="main" tabIndex={-1} className="container customer"><div className="column">
     <div className="kicker">{info.title}</div>
@@ -57,14 +61,18 @@ export default async function Confirmation({params,searchParams}:{
     {error&&<p className="warning" role="alert">{error==='arrival'?'Check-in unavailable. Check your arrival time or ask staff.':'Unable to change this visit. Choose another available time.'}</p>}
     {changed&&<p role="status">Appointment updated.</p>}
     {info.status==='booked'&&Date.parse(info.ends)>=Date.now()&&<>
-      <form action={arrive}><p>You’re booked, not yet in line. Check in from 30 minutes before your appointment until it ends.</p><Submit busy="Checking in…">Check in</Submit></form>
+      <SaveForm className="card form" action={arrive} successPath={path} submit="Check in" busy="Checking in…">
+        <p>Your appointment is booked. Check in to enter the queue from 30 minutes before your appointment until it ends.</p>
+      </SaveForm>
       {info.can_manage?<><details open={!!day}><summary>Reschedule appointment</summary>
         <form><label>New date<input name="day" type="date" min={calendar?.today} max={calendar?.last_day} defaultValue={day} required/></label><button>Show times</button></form>
-        {day&&(slots.length?<form action={change}><label>New time<select name="slot" required>{slots.map(({slot})=>
-          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label><Submit>Confirm new time</Submit></form>:<p role="status">{times?.error?'Could not load times. Try again.':(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
-      </details><details><summary>Cancel appointment</summary><form action={change}>
-        <p>This will release your time. You cannot undo this action.</p><Submit name="action" value="cancel" className="danger" busy="Cancelling…">Confirm cancellation</Submit>
-      </form></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
+        {day&&(slots.length?<SaveForm className="card form" action={change} submit="Confirm new time" successPath={path+'?changed=1'}>
+          <label>New time<select name="slot" required>{slots.map(({slot})=>
+          <option key={slot} value={slot}>{formatTime(slot,info.zone)}</option>)}</select></label></SaveForm>:<p role="status">{times?.error?'Could not load times. Try again.':(calendar&&closedReason(calendar,day))||'No available times. Choose another date.'}</p>)}
+      </details><details><summary>Cancel appointment</summary><SaveForm className="card form" action={change} successPath={path} destructive submit="Confirm cancellation" busy="Cancelling…">
+        <input type="hidden" name="action" value="cancel"/>
+        <p>This will release your time. You cannot undo this action.</p>
+      </SaveForm></details></>:<p>Keep this link private. Contact the business for appointment changes.</p>}
     </>}
     <div className="row"><Link href="/account">My visits</Link><Link href={'/book/'+info.shop}>Book another visit</Link></div>
   </div></main>;

@@ -1,3 +1,4 @@
+import {checkPublicPages,checkTargets} from './layout.mjs';
 import {chromium} from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import assert from 'node:assert/strict';
@@ -32,6 +33,7 @@ async function capture(view,name) {
     await view.setViewportSize({width,height:900});
     assert.ok(await view.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow '+width);
     await view.evaluate(()=>document.fonts.ready);
+    await checkTargets(view,name,width);
     // Fixture addresses, receipt IDs and private URL slugs must stay out of review artifacts.
     const mask = [view.locator('input[type=email]:not(:placeholder-shown):valid,.review p:last-of-type,.contact')];
     await view.screenshot({fullPage:true,mask,maskColor:'lightgray',path:process.env.WAKATI_SHOTS+'/'+name+'-'+width+'.png',animations:'disabled'});
@@ -92,12 +94,17 @@ async function verifyOwnerChanges(page,db,shop,day) {
   await row.getByText('Cancel appointment').click();
   assert.equal((await read()).cancelled,false);
   await row.getByRole('button',{name:'Confirm cancellation'}).click();
-  await row.waitFor({state:'detached'});
+  await row.waitFor({state:'detached'}).catch(async error => {
+    console.log('Row still visible. Stored cancellation flag', (await read()).cancelled);
+    throw error;
+  });
+  await page.getByText('Appointment cancelled.').waitFor();
   assert.equal((await read()).cancelled,true);
   console.log('Owner reschedule instant and explicit cancellation passed');
 }
 let id,customerId;
 try {
+  await checkPublicPages(browser,site);
   await page.goto(site+'/register');
   await capture(page,'register');
   await audit(page);
@@ -120,6 +127,7 @@ try {
   const message = await (await fetch(inbox+'message/'+mail.ID)).json();
   const href = message.HTML.match(/href="(http:\/\/localhost:3000\/auth\/confirm[^"]+)"/)?.[1];
   assert.ok(href,'Missing local confirmation link');
+  assert.ok(message.HTML.includes('finish setting up your account'),'Local verification template was not loaded');
   const verified = await page.request.get(href.replaceAll('&amp;','&'),{maxRedirects:0});
   assert.equal(new URL(verified.headers().location,site).pathname,'/onboarding');
   console.log('Registration and local email confirmation passed');
@@ -140,6 +148,8 @@ try {
   await page.waitForURL('**/dashboard');
   await page.getByText('Today’s bookings').waitFor();
   await capture(page,'overview');
+  assert.equal(await page.locator('a[href="/book/'+slug+'"]').count(),0,'Unpublished shop offered a booking link');
+  await audit(page);
   const dashboard = page.getByRole('main');
   await dashboard.getByRole('link',{name:'Services',exact:true}).click();
   await page.waitForURL(site+'/dashboard/services');
@@ -240,13 +250,19 @@ try {
   assert.equal(await mobile.getByLabel('Email').inputValue(),email);
   await click(mobile,'Review booking');
   await click(mobile,'Confirm appointment');
-  await mobile.getByText('Appointment confirmed').waitFor().catch(async e=>{
+  await mobile.getByRole('heading',{name:'Appointment confirmed',exact:true}).waitFor().catch(async e=>{
     console.log('Confirmation failed',await mobile.locator('h1,[role=alert]').allTextContents());
     throw e;
   });
   await audit(mobile);
   await capture(mobile,'confirmed');
   const receipt = mobile.url().split('/').pop();
+  await page.goto(site+'/dashboard');
+  await page.getByText(/Local Customer · Consultation/).waitFor();
+  await page.getByRole('heading',{name:/^\d+ start times$/}).waitFor();
+  await page.locator('a[href="/book/'+slug+'"]').waitFor();
+  await audit(page);
+  console.log('Publication state, next customer and service-specific openings passed');
   await page.goto(site+'/dashboard/appointments');
   const receiptRow = page.getByRole('row').filter({has:page.locator('input[name=ticket][value="'+receipt+'"]')});
   await receiptRow.getByRole('cell',{name:/^Local Customer/}).waitFor();
@@ -262,16 +278,25 @@ try {
   await deliver(fixture,site,async message=>{
     assert.equal(message.to,email);
     assert.ok(message.text.includes(receipt));
+    for (const part of [message.text,message.html]) {
+      assert.ok(part.includes('America/Chicago') && part.includes('Browser Studio') && part.includes('Consultation'));
+      assert.ok(part.includes(site+'/confirmation/'+receipt));
+    }
     const sent = await fetch('http://127.0.0.1:54324/api/v1/send',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({From:{Email:'local@example.com'},To:[{Email:email}],Subject:message.subject,Text:message.text})
+      body:JSON.stringify({From:{Email:'local@example.com'},To:[{Email:email}],Subject:message.subject,Text:message.text,HTML:message.html})
     });
     assert.equal(sent.ok,true);
   });
   console.log('Mobile booking, axe and Mailpit acceptance passed');
-  await verifyOwnerChanges(page,db,slug,day.toISOString().slice(0,10));
+  for (let repeat=0;repeat<2;repeat++) {
+    await verifyOwnerChanges(page,db,slug,day.toISOString().slice(0,10));
+  }
   await click(mobile,'Check in');
-  await mobile.getByRole('alert').waitFor();
+  await mobile.getByRole('main').getByRole('alert').filter({hasText:'Check-in unavailable'}).waitFor();
+  const rejectedArrival = await db.from('queue').select('number').eq('appointment',receipt);
+  assert.ifError(rejectedArrival.error);
+  assert.equal(rejectedArrival.data.length,0);
   await page.goto(site+'/dashboard/queue');
   await page.getByText('No customers waiting.').waitFor();
   // Move just this synthetic appointment into its arrival window.
@@ -297,11 +322,11 @@ try {
   await click(page,'Call next');
   await page.getByRole('button',{name:'Complete'}).waitFor({timeout:10000});
   await customer.setOffline(false);
-  await mobile.getByText('Now serving').waitFor({timeout:25000});
+  await mobile.getByRole('heading',{name:'Now serving',exact:true}).waitFor({timeout:25000});
   await click(page,'Complete');
   await page.getByText('No customers waiting.').waitFor();
   await mobile.reload();
-  await mobile.getByText('Completed').waitFor();
+  await mobile.getByRole('heading',{name:'Completed',exact:true}).waitFor();
   console.log('Arrival window, refresh, reconnect and completion passed');
   const personal=crypto.randomUUID()+'@example.com';
   await mobile.goto(site+'/register?customer=1');
@@ -310,7 +335,7 @@ try {
   await mobile.getByLabel('Email').fill(personal);
   await mobile.getByLabel(/Password/).fill(password);
   await click(mobile,'Create account');
-  await mobile.getByText(/Check your email/).waitFor();
+  await mobile.getByRole('heading',{name:'Check your email',exact:true}).waitFor();
   customerId=(await db.auth.admin.listUsers({perPage:1000})).data.users.find(u=>u.email===personal)?.id;
   assert.ok(customerId);
   async function latestMail(exclude) {
@@ -361,7 +386,7 @@ try {
     assert.equal(await mobile.getByLabel('Email').inputValue(),personal);
     await click(mobile,'Review booking');
     await click(mobile,'Confirm appointment');
-    await mobile.getByText('Appointment confirmed').waitFor();
+    await mobile.getByRole('heading',{name:'Appointment confirmed',exact:true}).waitFor();
   }
   await bookVisit();
   await mobile.getByRole('link',{name:'My visits'}).first().click();
@@ -392,16 +417,28 @@ try {
   await owner.setOffline(false);
   await page.getByRole('button',{name:'Call next'}).waitFor({timeout:10000});
   await click(page,'Call next');
-  await mobile.getByText('Now serving').waitFor();
+  await mobile.getByRole('heading',{name:'Now serving',exact:true}).waitFor();
   await click(page,'Complete');
-  await mobile.getByText('Completed').waitFor();
+  await mobile.getByRole('heading',{name:'Completed',exact:true}).waitFor();
   await mobile.goto(site+'/account');
-  await mobile.getByText('Completed').waitFor();
+  await mobile.locator('main').getByText('Completed').waitFor();
   await mobile.getByText('Cancelled').waitFor();
   console.log('Mobile discovery, authenticated booking, management, live visit and history passed');
   await mobile.locator('summary').click();
   await click(mobile,'Sign out');
   await mobile.waitForURL('**/login?customer=1');
+  await page.goto(site+'/dashboard/services');
+  await page.getByText('Deactivate service',{exact:true}).click();
+  const listing=()=>db.rpc('catalog',{shop:slug});
+  const before=await listing();
+  assert.ifError(before.error);
+  assert.equal(before.data.length,1);
+  await click(page,'Confirm deactivation');
+  await page.getByText('Status: Inactive').waitFor();
+  const after=await listing();
+  assert.ifError(after.error);
+  assert.equal(after.data.length,0);
+  console.log('Service remains listed until explicit deactivation passed');
 } finally {
   await browser.close();
   if(id) {

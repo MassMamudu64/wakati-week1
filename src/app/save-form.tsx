@@ -3,15 +3,17 @@
 import {useActionState, useState, type FormEvent, type ReactNode} from 'react';
 
 type SaveResult = {ok: boolean; message: string};
-type SaveFormProps = {
+export type SaveFormProps = {
   action: (previous: SaveResult | null, form: FormData) => Promise<SaveResult>;
   children: ReactNode;
   submit: string;
   successPath: string;
   className?: string;
+  destructive?: boolean;
+  busy?: string;
 };
 
-export default function SaveForm({action, children, submit, successPath, className='form'}: SaveFormProps) {
+export default function SaveForm({action, children, submit, successPath, destructive, busy='Saving…', className='form'}: SaveFormProps) {
   // Retain the server form for submissions before hydration. After hydration the
   // production router can stall on a same-page transition even after the POST
   // finishes. Navigate from the action result, never from a timer or a retry.
@@ -39,7 +41,7 @@ export default function SaveForm({action, children, submit, successPath, classNa
   }
   return <form className={className} action={save} onSubmit={submitForm}>
     {children}
-    <button disabled={pending}>{pending ? 'Saving…' : submit}</button>
+    <button className={destructive ? 'danger' : undefined} disabled={pending}>{pending ? busy : submit}</button>
     {result && !pending && <p role={result.ok ? 'status' : 'alert'}
       className={result.ok ? 'success' : 'warning'}>{result.message}</p>}
   </form>;
